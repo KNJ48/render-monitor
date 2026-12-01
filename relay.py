@@ -4,7 +4,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("PORT", "10000"))
 
@@ -13,24 +13,24 @@ GITHUB_REPOSITORY = os.environ["GITHUB_REPOSITORY"]
 GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main")
 WORKFLOW_FILE = os.environ.get("WORKFLOW_FILE", "collect.yml")
 
-# ブラウザからのアクセスを許可する監視サイトのURL
-# 例: https://render-monitor.onrender.com
+# 監視用Static SiteのURL
 ALLOWED_ORIGIN = os.environ["ALLOWED_ORIGIN"].rstrip("/")
 
-# このプロセス内での起動間隔
+# 更新依頼の最短間隔
 COOLDOWN_SECONDS = 300
 
 last_triggered = 0.0
-lock = threading.Lock()
+trigger_lock = threading.Lock()
 
 
 class Handler(BaseHTTPRequestHandler):
     def send_json(self, status, data):
-        body = json.dumps(data).encode("utf-8")
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
 
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
 
         if self.headers.get("Origin") == ALLOWED_ORIGIN:
             self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
@@ -47,9 +47,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
         self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_GET(self):
@@ -69,15 +69,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(403, {"error": "Origin not allowed"})
             return
 
-        with lock:
+        with trigger_lock:
             now = time.monotonic()
             remaining = COOLDOWN_SECONDS - (now - last_triggered)
 
             if last_triggered and remaining > 0:
-                self.send_json(429, {
-                    "status": "cooldown",
-                    "retry_after_seconds": int(remaining) + 1,
-                })
+                self.send_json(
+                    429,
+                    {
+                        "status": "cooldown",
+                        "retry_after_seconds": int(remaining) + 1,
+                    },
+                )
                 return
 
             url = (
@@ -102,23 +105,25 @@ class Handler(BaseHTTPRequestHandler):
 
             try:
                 with urllib.request.urlopen(request, timeout=30) as response:
-                    status = response.status
-
-                if status not in (200, 201, 204):
-                    self.send_json(502, {
-                        "error": "GitHub did not accept the request"
-                    })
-                    return
+                    if response.status != 204:
+                        self.send_json(
+                            502,
+                            {"error": "Unexpected GitHub response"},
+                        )
+                        return
 
                 last_triggered = time.monotonic()
                 self.send_json(202, {"status": "triggered"})
 
             except urllib.error.HTTPError as error:
                 print(f"GitHub API error: HTTP {error.code}", flush=True)
-                self.send_json(502, {
-                    "error": "GitHub API request failed",
-                    "github_status": error.code,
-                })
+                self.send_json(
+                    502,
+                    {
+                        "error": "GitHub API request failed",
+                        "github_status": error.code,
+                    },
+                )
 
             except Exception as error:
                 print(
@@ -130,4 +135,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Relay listening on port {PORT}", flush=True)
-    HTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    server.serve_forever()
