@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-01T22:22:21Z",
+  "generated_at": "2026-12-01T22:51:31Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-01T22:22:21Z",
+  "period_end": "2026-12-01T22:51:31Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-11-30T22:22:21Z",
-  "timeline_end": "2026-12-01T22:22:21Z",
+  "timeline_start": "2026-11-30T22:51:31Z",
+  "timeline_end": "2026-12-01T22:51:31Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -415,6 +415,10 @@
             {
               "timestamp": "2026-12-01T19:00:00Z",
               "value": 0.00057411194
+            },
+            {
+              "timestamp": "2026-12-01T22:00:00Z",
+              "value": 0.009933472
             }
           ]
         }
@@ -534,14 +538,18 @@
             {
               "timestamp": "2026-12-01T14:00:00Z",
               "value": 0.2667551
+            },
+            {
+              "timestamp": "2026-12-01T22:00:00Z",
+              "value": 0.2620716
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 306,
-        "instance_count": 14,
+        "minutes": 332,
+        "instance_count": 15,
         "failed_chunks": 0,
         "skipped_series": 0,
         "skipped_points": 0,
@@ -778,7 +786,32 @@
           {
             "instance_id": "srv-d9ctqa9kh4rs73cbv810-pxmhp",
             "minutes": [
-              "2026-12-01T22:22:00Z"
+              "2026-12-01T22:22:00Z",
+              "2026-12-01T22:23:00Z",
+              "2026-12-01T22:24:00Z",
+              "2026-12-01T22:25:00Z",
+              "2026-12-01T22:26:00Z",
+              "2026-12-01T22:27:00Z",
+              "2026-12-01T22:28:00Z",
+              "2026-12-01T22:29:00Z",
+              "2026-12-01T22:30:00Z",
+              "2026-12-01T22:31:00Z",
+              "2026-12-01T22:32:00Z",
+              "2026-12-01T22:33:00Z",
+              "2026-12-01T22:34:00Z",
+              "2026-12-01T22:35:00Z",
+              "2026-12-01T22:36:00Z",
+              "2026-12-01T22:37:00Z",
+              "2026-12-01T22:38:00Z",
+              "2026-12-01T22:39:00Z",
+              "2026-12-01T22:40:00Z",
+              "2026-12-01T22:41:00Z",
+              "2026-12-01T22:42:00Z",
+              "2026-12-01T22:43:00Z",
+              "2026-12-01T22:44:00Z",
+              "2026-12-01T22:45:00Z",
+              "2026-12-01T22:46:00Z",
+              "2026-12-01T22:47:00Z"
             ]
           },
           {
@@ -802,6 +835,12 @@
               "2026-12-01T04:55:00Z",
               "2026-12-01T04:56:00Z",
               "2026-12-01T04:57:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-d9ctqa9kh4rs73cbv810-qltzw",
+            "minutes": [
+              "2026-12-01T22:51:00Z"
             ]
           },
           {
@@ -1046,6 +1085,10 @@
             {
               "timestamp": "2026-12-01T14:00:00Z",
               "value": 0.3403635
+            },
+            {
+              "timestamp": "2026-12-01T22:00:00Z",
+              "value": 0.07412624
             }
           ]
         }
@@ -1473,14 +1516,18 @@
             {
               "timestamp": "2026-12-01T14:00:00Z",
               "value": 0.025249481
+            },
+            {
+              "timestamp": "2026-12-01T22:00:00Z",
+              "value": 0.0013895035
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 216,
-        "instance_count": 49,
+        "minutes": 232,
+        "instance_count": 51,
         "failed_chunks": 0,
         "skipped_series": 0,
         "skipped_points": 0,
@@ -1661,6 +1708,26 @@
             ]
           },
           {
+            "instance_id": "srv-dc7902jrjlhs73991gtg-fj6pv",
+            "minutes": [
+              "2026-12-01T22:24:00Z",
+              "2026-12-01T22:25:00Z",
+              "2026-12-01T22:26:00Z",
+              "2026-12-01T22:27:00Z",
+              "2026-12-01T22:28:00Z",
+              "2026-12-01T22:29:00Z",
+              "2026-12-01T22:30:00Z",
+              "2026-12-01T22:31:00Z",
+              "2026-12-01T22:32:00Z",
+              "2026-12-01T22:33:00Z",
+              "2026-12-01T22:34:00Z",
+              "2026-12-01T22:35:00Z",
+              "2026-12-01T22:36:00Z",
+              "2026-12-01T22:37:00Z",
+              "2026-12-01T22:38:00Z"
+            ]
+          },
+          {
             "instance_id": "srv-dc7902jrjlhs73991gtg-flfrx",
             "minutes": [
               "2026-12-01T12:47:00Z",
@@ -1732,6 +1799,12 @@
             "minutes": [
               "2026-12-01T13:31:00Z",
               "2026-12-01T13:32:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dc7902jrjlhs73991gtg-kfxkn",
+            "minutes": [
+              "2026-12-01T22:23:00Z"
             ]
           },
           {
@@ -1997,10 +2070,10 @@
       "bandwidth_status": "error",
       "bandwidth": [],
       "instance_hours_estimate": {
-        "status": "partial",
+        "status": "empty",
         "minutes": 0,
         "instance_count": 0,
-        "failed_chunks": 1,
+        "failed_chunks": 0,
         "skipped_series": 0,
         "skipped_points": 0,
         "timeline_status": "empty",
@@ -2093,14 +2166,18 @@
             {
               "timestamp": "2026-12-01T17:00:00Z",
               "value": 0.00025463104
+            },
+            {
+              "timestamp": "2026-12-01T22:00:00Z",
+              "value": 9.924551
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 332,
-        "instance_count": 11,
+        "minutes": 336,
+        "instance_count": 12,
         "failed_chunks": 0,
         "skipped_series": 0,
         "skipped_points": 0,
@@ -2307,6 +2384,15 @@
               "2026-12-01T00:01:00Z",
               "2026-12-01T00:02:00Z",
               "2026-12-01T00:03:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dc57cgc9v7es739flccg-bnl79",
+            "minutes": [
+              "2026-12-01T22:48:00Z",
+              "2026-12-01T22:49:00Z",
+              "2026-12-01T22:50:00Z",
+              "2026-12-01T22:51:00Z"
             ]
           },
           {
