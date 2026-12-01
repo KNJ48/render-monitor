@@ -1,0 +1,48 @@
+name: Test Render metrics
+
+on:
+  workflow_dispatch:
+    inputs:
+      service_id:
+        description: "確認するサービスのID"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test metrics endpoints
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ inputs.service_id }}
+        shell: bash
+        run: |
+          set -eu
+
+          END_TIME=$(date -u +%s)
+          START_TIME=$((END_TIME - 24 * 60 * 60))
+
+          for METRIC in instance-count bandwidth; do
+            echo "========== $METRIC =========="
+
+            HTTP_STATUS=$(curl -sS -G \
+              -o response.json \
+              -w "%{http_code}" \
+              -H "Authorization: Bearer $RENDER_API_KEY" \
+              -H "Accept: application/json" \
+              --data-urlencode "resource=$SERVICE_ID" \
+              --data-urlencode "startTime=$START_TIME" \
+              --data-urlencode "endTime=$END_TIME" \
+              --data-urlencode "resolutionSeconds=3600" \
+              "https://api.render.com/v1/metrics/$METRIC")
+
+            echo "HTTP status: $HTTP_STATUS"
+            echo "Response (first 4000 characters):"
+            head -c 4000 response.json
+            echo
+            echo
+          done
