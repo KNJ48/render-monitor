@@ -10,16 +10,16 @@ from pathlib import Path
 API_BASE = "https://api.render.com/v1"
 DATA_FILE = Path("data.json")
 
-# 日本時間
 JST = timezone(timedelta(hours=9))
 
-# 通信量の取得粒度：1時間
+# 1時間単位でメトリクスを取得
 RESOLUTION_SECONDS = 3600
 
 
 def iso_utc(dt):
-    """日時をUTCのISO 8601形式にする"""
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt.astimezone(timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
 
 
 def api_get(path, params, api_key):
@@ -42,15 +42,18 @@ def api_get(path, params, api_key):
             return json.load(response)
 
     except urllib.error.HTTPError as error:
-        # APIキーやレスポンス本文はログに表示しない
-        raise RuntimeError(f"Render API HTTP {error.code}") from error
+        # APIキーやレスポンス本文はログに出さない
+        raise RuntimeError(
+            f"Render API HTTP {error.code}"
+        ) from error
 
     except urllib.error.URLError as error:
-        raise RuntimeError("Render APIへの接続に失敗しました") from error
+        raise RuntimeError(
+            "Render APIへの接続に失敗しました"
+        ) from error
 
 
 def fetch_services(api_key):
-    """Renderのサービス一覧を取得する"""
     services = []
     cursor = None
     seen_cursors = set()
@@ -64,7 +67,9 @@ def fetch_services(api_key):
         items = api_get("/services", params, api_key)
 
         if not isinstance(items, list):
-            raise ValueError("サービス一覧が想定外の形式です")
+            raise ValueError(
+                "サービス一覧が想定外の形式です"
+            )
 
         for item in items:
             service = item.get("service", {})
@@ -85,10 +90,14 @@ def fetch_services(api_key):
         next_cursor = items[-1].get("cursor")
 
         if not next_cursor:
-            raise ValueError("次ページのカーソルがありません")
+            raise ValueError(
+                "次ページのカーソルがありません"
+            )
 
         if next_cursor in seen_cursors:
-            raise ValueError("ページネーションのカーソルが重複しました")
+            raise ValueError(
+                "ページネーションのカーソルが重複しました"
+            )
 
         seen_cursors.add(next_cursor)
         cursor = next_cursor
@@ -99,10 +108,9 @@ def fetch_services(api_key):
     )
 
 
-def fetch_bandwidth(service_id, start, end, api_key):
-    """指定したサービスの通信量を取得する"""
+def fetch_metric(metric, service_id, start, end, api_key):
     result = api_get(
-        "/metrics/bandwidth",
+        f"/metrics/{metric}",
         {
             "resource": service_id,
             "startTime": iso_utc(start),
@@ -113,61 +121,35 @@ def fetch_bandwidth(service_id, start, end, api_key):
     )
 
     if not isinstance(result, list):
-        raise ValueError("通信量データが想定外の形式です")
+        raise ValueError(
+            f"{metric} の結果が想定外の形式です"
+        )
 
-    series = []
+    for series in result:
+        if not isinstance(series, dict):
+            raise ValueError(
+                f"{metric} の系列が想定外の形式です"
+            )
 
-    for entry in result:
-        if not isinstance(entry, dict):
-            raise ValueError("通信量の系列が想定外の形式です")
+        if not isinstance(series.get("values"), list):
+            raise ValueError(
+                f"{metric} の values が想定外の形式です"
+            )
 
-        values = entry.get("values")
-
-        if not isinstance(values, list):
-            raise ValueError("通信量のvaluesが想定外の形式です")
-
-        points = []
-
-        for point in values:
-            if not isinstance(point, dict):
-                raise ValueError("通信量のデータ点が想定外の形式です")
-
-            timestamp = point.get("timestamp")
-            value = point.get("value")
-
-            if (
-                not isinstance(timestamp, str)
-                or isinstance(value, bool)
-                or not isinstance(value, (int, float))
-            ):
-                raise ValueError(
-                    "通信量の時刻または値が想定外の形式です"
-                )
-
-            points.append({
-                "timestamp": timestamp,
-                "value": value,
-            })
-
-        series.append({
-            "unit": entry.get("unit"),
-            "labels": entry.get("labels", []),
-            "values": points,
-        })
-
-    return series
+    return result
 
 
 def main():
     api_key = os.environ.get("RENDER_API_KEY")
 
     if not api_key:
-        raise RuntimeError("RENDER_API_KEY が設定されていません")
+        raise RuntimeError(
+            "RENDER_API_KEY が設定されていません"
+        )
 
-    # 取得終了時刻
     end = datetime.now(timezone.utc)
 
-    # 日本時間の「今月1日 00:00:00」
+    # 日本時間の今月1日 00:00
     now_jst = end.astimezone(JST)
     start = now_jst.replace(
         day=1,
@@ -180,41 +162,60 @@ def main():
     print(f"取得開始: {iso_utc(start)}")
     print(f"取得終了: {iso_utc(end)}")
 
-    # サービス一覧の取得に失敗した場合は、既存データを上書きしない
+    # 一覧取得に失敗した場合は既存データを上書きしない
     services = fetch_services(api_key)
 
     results = []
 
     for service in services:
-        print(f"通信量を取得中: {service['name']}")
+        print(f"取得中: {service['name']}")
 
+        result = {
+            **service,
+            "bandwidth_status": "error",
+            "bandwidth": [],
+            "instance_count_status": "not_applicable",
+            "instance_count": [],
+        }
+
+        # 通信量
         try:
-            bandwidth = fetch_bandwidth(
+            result["bandwidth"] = fetch_metric(
+                "bandwidth",
                 service["id"],
                 start,
                 end,
                 api_key,
             )
-
-            result = {
-                **service,
-                "bandwidth_status": "ok",
-                "bandwidth": bandwidth,
-            }
+            result["bandwidth_status"] = "ok"
 
         except Exception as error:
-            # 1サービスの失敗で全体を止めない
             print(
                 f"通信量の取得に失敗: {service['name']} "
                 f"({type(error).__name__}: {error})",
                 file=sys.stderr,
             )
 
-            result = {
-                **service,
-                "bandwidth_status": "error",
-                "bandwidth": [],
-            }
+        # インスタンス数はWeb Serviceだけ試す
+        if service["type"] == "web_service":
+            try:
+                result["instance_count"] = fetch_metric(
+                    "instance-count",
+                    service["id"],
+                    start,
+                    end,
+                    api_key,
+                )
+                result["instance_count_status"] = "ok"
+
+            except Exception as error:
+                print(
+                    f"インスタンス数の取得に失敗: "
+                    f"{service['name']} "
+                    f"({type(error).__name__}: {error})",
+                    file=sys.stderr,
+                )
+                result["instance_count_status"] = "error"
 
         results.append(result)
 
@@ -227,7 +228,7 @@ def main():
         "services": results,
     }
 
-    # 一時ファイルを経由して保存
+    # 書き込み途中で壊れないよう一時ファイルを経由
     temporary_file = DATA_FILE.with_suffix(".json.tmp")
 
     temporary_file.write_text(
@@ -237,20 +238,24 @@ def main():
 
     temporary_file.replace(DATA_FILE)
 
-    errors = sum(
-        1
+    bandwidth_errors = sum(
+        service["bandwidth_status"] == "error"
         for service in results
-        if service["bandwidth_status"] == "error"
     )
 
-    print(f"{len(results)} 件を処理しました")
-    print(f"通信量の取得エラー: {errors} 件")
+    instance_errors = sum(
+        service["instance_count_status"] == "error"
+        for service in results
+    )
+
+    print(f"サービス数: {len(results)}")
+    print(f"通信量の取得エラー: {bandwidth_errors}")
+    print(f"インスタンス数の取得エラー: {instance_errors}")
 
 
 if __name__ == "__main__":
     try:
         main()
-
     except Exception as error:
         print(
             f"収集に失敗しました: "
