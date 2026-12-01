@@ -10,12 +10,15 @@ from pathlib import Path
 API_BASE = "https://api.render.com/v1"
 DATA_FILE = Path("data.json")
 
-# 取得対象期間と、通信量のデータ粒度
-DAYS = 30
+# 日本時間
+JST = timezone(timedelta(hours=9))
+
+# 通信量の取得粒度：1時間
 RESOLUTION_SECONDS = 3600
 
 
 def iso_utc(dt):
+    """日時をUTCのISO 8601形式にする"""
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -37,20 +40,24 @@ def api_get(path, params, api_key):
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)
+
     except urllib.error.HTTPError as error:
-        # レスポンス本文やキーをログに出さない
+        # APIキーやレスポンス本文はログに表示しない
         raise RuntimeError(f"Render API HTTP {error.code}") from error
+
     except urllib.error.URLError as error:
         raise RuntimeError("Render APIへの接続に失敗しました") from error
 
 
 def fetch_services(api_key):
+    """Renderのサービス一覧を取得する"""
     services = []
     cursor = None
     seen_cursors = set()
 
     while True:
         params = {"limit": 100}
+
         if cursor:
             params["cursor"] = cursor
 
@@ -61,30 +68,39 @@ def fetch_services(api_key):
 
         for item in items:
             service = item.get("service", {})
-            if service.get("id"):
-                services.append({
-                    "id": service["id"],
-                    "name": service.get("name") or "名前なし",
-                    "type": service.get("type") or "不明",
-                    "suspended": service.get("suspended"),
-                })
+
+            if not service.get("id"):
+                continue
+
+            services.append({
+                "id": service["id"],
+                "name": service.get("name") or "名前なし",
+                "type": service.get("type") or "不明",
+                "suspended": service.get("suspended"),
+            })
 
         if len(items) < 100:
             break
 
         next_cursor = items[-1].get("cursor")
+
         if not next_cursor:
             raise ValueError("次ページのカーソルがありません")
+
         if next_cursor in seen_cursors:
             raise ValueError("ページネーションのカーソルが重複しました")
 
         seen_cursors.add(next_cursor)
         cursor = next_cursor
 
-    return sorted(services, key=lambda service: service["name"].lower())
+    return sorted(
+        services,
+        key=lambda service: service["name"].lower()
+    )
 
 
 def fetch_bandwidth(service_id, start, end, api_key):
+    """指定したサービスの通信量を取得する"""
     result = api_get(
         "/metrics/bandwidth",
         {
@@ -106,10 +122,12 @@ def fetch_bandwidth(service_id, start, end, api_key):
             raise ValueError("通信量の系列が想定外の形式です")
 
         values = entry.get("values")
+
         if not isinstance(values, list):
             raise ValueError("通信量のvaluesが想定外の形式です")
 
         points = []
+
         for point in values:
             if not isinstance(point, dict):
                 raise ValueError("通信量のデータ点が想定外の形式です")
@@ -122,7 +140,9 @@ def fetch_bandwidth(service_id, start, end, api_key):
                 or isinstance(value, bool)
                 or not isinstance(value, (int, float))
             ):
-                raise ValueError("通信量の時刻または値が想定外の形式です")
+                raise ValueError(
+                    "通信量の時刻または値が想定外の形式です"
+                )
 
             points.append({
                 "timestamp": timestamp,
@@ -140,13 +160,27 @@ def fetch_bandwidth(service_id, start, end, api_key):
 
 def main():
     api_key = os.environ.get("RENDER_API_KEY")
+
     if not api_key:
         raise RuntimeError("RENDER_API_KEY が設定されていません")
 
+    # 取得終了時刻
     end = datetime.now(timezone.utc)
-    start = end - timedelta(days=DAYS)
 
-    # サービス一覧が取得できなければ既存ファイルを上書きしない
+    # 日本時間の「今月1日 00:00:00」
+    now_jst = end.astimezone(JST)
+    start = now_jst.replace(
+        day=1,
+        hour=0,
+        minute=0,
+        second=0,
+        microsecond=0,
+    )
+
+    print(f"取得開始: {iso_utc(start)}")
+    print(f"取得終了: {iso_utc(end)}")
+
+    # サービス一覧の取得に失敗した場合は、既存データを上書きしない
     services = fetch_services(api_key)
 
     results = []
@@ -156,20 +190,26 @@ def main():
 
         try:
             bandwidth = fetch_bandwidth(
-                service["id"], start, end, api_key
+                service["id"],
+                start,
+                end,
+                api_key,
             )
+
             result = {
                 **service,
                 "bandwidth_status": "ok",
                 "bandwidth": bandwidth,
             }
+
         except Exception as error:
-            # 1サービスの失敗で、ほかのサービスの収集を止めない
+            # 1サービスの失敗で全体を止めない
             print(
                 f"通信量の取得に失敗: {service['name']} "
-                f"({type(error).__name__})",
+                f"({type(error).__name__}: {error})",
                 file=sys.stderr,
             )
+
             result = {
                 **service,
                 "bandwidth_status": "error",
@@ -182,31 +222,39 @@ def main():
         "generated_at": iso_utc(end),
         "period_start": iso_utc(start),
         "period_end": iso_utc(end),
+        "period_timezone": "Asia/Tokyo",
         "resolution_seconds": RESOLUTION_SECONDS,
         "services": results,
     }
 
-    # 書き込み途中の失敗でdata.jsonが壊れないよう、一時ファイルを使う
+    # 一時ファイルを経由して保存
     temporary_file = DATA_FILE.with_suffix(".json.tmp")
+
     temporary_file.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
     temporary_file.replace(DATA_FILE)
 
     errors = sum(
-        1 for service in results
+        1
+        for service in results
         if service["bandwidth_status"] == "error"
     )
-    print(f"{len(results)} 件を処理。取得エラー: {errors} 件")
+
+    print(f"{len(results)} 件を処理しました")
+    print(f"通信量の取得エラー: {errors} 件")
 
 
 if __name__ == "__main__":
     try:
         main()
+
     except Exception as error:
         print(
-            f"収集に失敗しました: {type(error).__name__}: {error}",
+            f"収集に失敗しました: "
+            f"{type(error).__name__}: {error}",
             file=sys.stderr,
         )
         sys.exit(1)
