@@ -14,6 +14,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Test metrics endpoints
         env:
@@ -23,8 +24,11 @@ jobs:
         run: |
           set -eu
 
-          END_TIME=$(date -u +%s)
-          START_TIME=$((END_TIME - 24 * 60 * 60))
+          # 例: 2026-12-01T04:48:20Z
+          END_TIME=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          START_TIME=$(date -u -d '24 hours ago' +'%Y-%m-%dT%H:%M:%SZ')
+
+          echo "Period: $START_TIME ~ $END_TIME"
 
           for METRIC in instance-count bandwidth; do
             echo "========== $METRIC =========="
