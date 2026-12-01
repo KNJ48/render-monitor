@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       service_id:
-        description: "確認するサービスのID"
+        description: "確認するWeb ServiceのID"
         required: true
         type: string
 
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Test metrics endpoints
+      - name: Test metrics and events
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: ${{ inputs.service_id }}
@@ -24,14 +24,14 @@ jobs:
         run: |
           set -eu
 
-          # 例: 2026-12-01T04:48:20Z
           END_TIME=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
-          START_TIME=$(date -u -d '24 hours ago' +'%Y-%m-%dT%H:%M:%SZ')
+          START_TIME=$(date -u -d '7 days ago' +'%Y-%m-%dT%H:%M:%SZ')
 
           echo "Period: $START_TIME ~ $END_TIME"
 
-          for METRIC in instance-count bandwidth; do
-            echo "========== $METRIC =========="
+          # 粒度を変えてインスタンス数を確認
+          for RESOLUTION in 60 3600; do
+            echo "========== instance-count: ${RESOLUTION}s =========="
 
             HTTP_STATUS=$(curl -sS -G \
               -o response.json \
@@ -41,12 +41,43 @@ jobs:
               --data-urlencode "resource=$SERVICE_ID" \
               --data-urlencode "startTime=$START_TIME" \
               --data-urlencode "endTime=$END_TIME" \
-              --data-urlencode "resolutionSeconds=3600" \
-              "https://api.render.com/v1/metrics/$METRIC")
+              --data-urlencode "resolutionSeconds=$RESOLUTION" \
+              "https://api.render.com/v1/metrics/instance-count")
 
             echo "HTTP status: $HTTP_STATUS"
-            echo "Response (first 4000 characters):"
             head -c 4000 response.json
             echo
             echo
           done
+
+          echo "========== bandwidth =========="
+
+          HTTP_STATUS=$(curl -sS -G \
+            -o response.json \
+            -w "%{http_code}" \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Accept: application/json" \
+            --data-urlencode "resource=$SERVICE_ID" \
+            --data-urlencode "startTime=$START_TIME" \
+            --data-urlencode "endTime=$END_TIME" \
+            --data-urlencode "resolutionSeconds=3600" \
+            "https://api.render.com/v1/metrics/bandwidth")
+
+          echo "HTTP status: $HTTP_STATUS"
+          head -c 4000 response.json
+          echo
+          echo
+
+          echo "========== service events =========="
+
+          HTTP_STATUS=$(curl -sS -G \
+            -o response.json \
+            -w "%{http_code}" \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Accept: application/json" \
+            --data-urlencode "limit=20" \
+            "https://api.render.com/v1/services/$SERVICE_ID/events")
+
+          echo "HTTP status: $HTTP_STATUS"
+          head -c 6000 response.json
+          echo
