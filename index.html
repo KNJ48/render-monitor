@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Render Monitor</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      color: #1f2937;
+      font-family: system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: auto;
+      padding: 24px 16px;
+    }
+
+    h1 { margin-bottom: 4px; }
+
+    .muted { color: #6b7280; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 24px 0;
+    }
+
+    .card, .panel {
+      background: white;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 4px #00000012;
+    }
+
+    .value {
+      font-size: 1.4rem;
+      font-weight: bold;
+      margin-top: 8px;
+    }
+
+    .panel { margin-bottom: 18px; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+
+    th { color: #6b7280; }
+
+    .notice {
+      background: #fffbeb;
+      padding: 14px;
+      border-radius: 8px;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Render Monitor</h1>
+    <p class="muted">Renderサービスの記録・過去30日間</p>
+
+    <div class="notice">
+      この版ではサービス一覧を定期記録します。
+      スリープ状態・起動履歴・稼働時間・通信量は、取得方法が未確認のため表示できません。
+      Static SiteにはWeb Serviceのようなスリープ時間はありません。
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="muted">サービス数</div>
+        <div class="value" id="service-count">-</div>
+      </div>
+      <div class="card">
+        <div class="muted">合計稼働時間</div>
+        <div class="value">未対応</div>
+      </div>
+      <div class="card">
+        <div class="muted">合計通信量</div>
+        <div class="value">未対応</div>
+      </div>
+      <div class="card">
+        <div class="muted">最終取得</div>
+        <div class="value" id="last-update">-</div>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>サービス一覧</h2>
+      <p class="muted">
+        「停止設定」はRender APIのsuspended値です。
+        スリープ中かどうかを示すものではありません。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>種類</th>
+              <th>停止設定</th>
+              <th>起動・スリープ状態</th>
+            </tr>
+          </thead>
+          <tbody id="services"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="muted" hidden>サービスがありません。</p>
+    </section>
+
+    <section class="panel">
+      <h2>収集履歴</h2>
+      <p class="muted">
+        サービス一覧を取得した履歴です。起動・スリープの履歴ではありません。
+      </p>
+      <ul id="history"></ul>
+    </section>
+
+    <p id="message" class="muted"></p>
+  </main>
+
+  <script>
+    function formatDate(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleString("ja-JP");
+    }
+
+    function cell(row, text) {
+      const td = document.createElement("td");
+      td.textContent = text ?? "不明";
+      row.appendChild(td);
+    }
+
+    async function load() {
+      const message = document.getElementById("message");
+
+      try {
+        const response = await fetch("data.json", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const data = await response.json();
+        const snapshots = data.snapshots || [];
+
+        if (snapshots.length === 0) {
+          message.textContent =
+            "まだ記録がありません。GitHub Actionsを実行してください。";
+          return;
+        }
+
+        const latest = snapshots[snapshots.length - 1];
+        const services = latest.services || [];
+
+        document.getElementById("service-count").textContent =
+          `${services.length} 件`;
+        document.getElementById("last-update").textContent =
+          formatDate(latest.timestamp);
+
+        const tbody = document.getElementById("services");
+        for (const service of services) {
+          const row = document.createElement("tr");
+          cell(row, service.name);
+          cell(row, service.type);
+          cell(row, service.suspended);
+          cell(row, "取得不可・未対応");
+          tbody.appendChild(row);
+        }
+
+        document.getElementById("empty").hidden = services.length !== 0;
+
+        const history = document.getElementById("history");
+        for (const snapshot of snapshots.slice(-30).reverse()) {
+          const item = document.createElement("li");
+          item.textContent =
+            `${formatDate(snapshot.timestamp)}：` +
+            `${(snapshot.services || []).length} 件`;
+          history.appendChild(item);
+        }
+      } catch (error) {
+        message.textContent = `データを読み込めませんでした: ${error.message}`;
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>
