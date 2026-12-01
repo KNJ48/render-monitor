@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-01T11:43:16Z",
+  "generated_at": "2026-12-01T11:52:51Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-01T11:43:16Z",
+  "period_end": "2026-12-01T11:52:51Z",
   "period_timezone": "Asia/Tokyo",
   "resolution_seconds": 3600,
   "services": [
@@ -13,7 +13,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -24,9 +23,12 @@
               "value": "srv-dals9u2d0e5s738feuvg"
             }
           ],
+          "unit": "mb",
           "values": []
         }
-      ]
+      ],
+      "instance_count_status": "not_applicable",
+      "instance_count": []
     },
     {
       "id": "srv-daqjam0473hc738cbph0",
@@ -36,7 +38,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -47,9 +48,12 @@
               "value": "srv-daqjam0473hc738cbph0"
             }
           ],
+          "unit": "mb",
           "values": []
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-db33auu0tbcc738inii0",
@@ -59,7 +63,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -70,6 +73,7 @@
               "value": "srv-db33auu0tbcc738inii0"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-12-01T05:00:00Z",
@@ -89,7 +93,9 @@
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-d8pqgasvikkc739t1vsg",
@@ -99,7 +105,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -110,9 +115,12 @@
               "value": "srv-d8pqgasvikkc739t1vsg"
             }
           ],
+          "unit": "mb",
           "values": []
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-db4qaq7lot8c73ckn130",
@@ -122,7 +130,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -133,6 +140,7 @@
               "value": "srv-db4qaq7lot8c73ckn130"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-11-30T15:00:00Z",
@@ -208,7 +216,9 @@
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "not_applicable",
+      "instance_count": []
     },
     {
       "id": "srv-d8qistn7f7vs73ea40hg",
@@ -218,7 +228,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -229,9 +238,12 @@
               "value": "srv-d8qistn7f7vs73ea40hg"
             }
           ],
+          "unit": "mb",
           "values": []
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-d9ctqa9kh4rs73cbv810",
@@ -241,7 +253,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -252,6 +263,7 @@
               "value": "srv-d9ctqa9kh4rs73cbv810"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-11-30T23:00:00Z",
@@ -288,10 +300,16 @@
             {
               "timestamp": "2026-12-01T09:00:00Z",
               "value": 0.055635452
+            },
+            {
+              "timestamp": "2026-12-01T11:00:00Z",
+              "value": 0.50423145
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-db5h5nid0e5s73ff34dg",
@@ -301,7 +319,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -312,6 +329,7 @@
               "value": "srv-db5h5nid0e5s73ff34dg"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-12-01T04:00:00Z",
@@ -319,7 +337,9 @@
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-dc75474ipgvc73fbpapg",
@@ -329,7 +349,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -340,6 +359,7 @@
               "value": "srv-dc75474ipgvc73fbpapg"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-12-01T04:00:00Z",
@@ -356,10 +376,16 @@
             {
               "timestamp": "2026-12-01T09:00:00Z",
               "value": 0.3195219
+            },
+            {
+              "timestamp": "2026-12-01T11:00:00Z",
+              "value": 0.033337593
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "not_applicable",
+      "instance_count": []
     },
     {
       "id": "srv-davmvs0u01pc73fd6ung",
@@ -369,7 +395,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -380,6 +405,7 @@
               "value": "srv-davmvs0u01pc73fd6ung"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-11-30T15:00:00Z",
@@ -415,7 +441,9 @@
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-dc7902jrjlhs73991gtg",
@@ -425,7 +453,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -436,14 +463,21 @@
               "value": "srv-dc7902jrjlhs73991gtg"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-12-01T09:00:00Z",
               "value": 0.01377964
+            },
+            {
+              "timestamp": "2026-12-01T11:00:00Z",
+              "value": 0.0020580292
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-daibfth5efls73crkad0",
@@ -453,7 +487,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -464,9 +497,12 @@
               "value": "srv-daibfth5efls73crkad0"
             }
           ],
+          "unit": "mb",
           "values": []
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-daj231m7bikc73afhrpg",
@@ -476,7 +512,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -487,9 +522,12 @@
               "value": "srv-daj231m7bikc73afhrpg"
             }
           ],
+          "unit": "mb",
           "values": []
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-dc57cgc9v7es739flccg",
@@ -499,7 +537,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -510,6 +547,7 @@
               "value": "srv-dc57cgc9v7es739flccg"
             }
           ],
+          "unit": "mb",
           "values": [
             {
               "timestamp": "2026-11-30T17:00:00Z",
@@ -558,10 +596,16 @@
             {
               "timestamp": "2026-12-01T09:00:00Z",
               "value": 0.0163517
+            },
+            {
+              "timestamp": "2026-12-01T11:00:00Z",
+              "value": 0.25149918
             }
           ]
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     },
     {
       "id": "srv-dbcanjqfngtc739jh440",
@@ -571,7 +615,6 @@
       "bandwidth_status": "ok",
       "bandwidth": [
         {
-          "unit": "mb",
           "labels": [
             {
               "field": "service",
@@ -582,9 +625,12 @@
               "value": "srv-dbcanjqfngtc739jh440"
             }
           ],
+          "unit": "mb",
           "values": []
         }
-      ]
+      ],
+      "instance_count_status": "ok",
+      "instance_count": []
     }
   ]
 }
