@@ -6,7 +6,9 @@
   <title>Render Monitor</title>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -22,10 +24,22 @@
       padding: 24px 16px;
     }
 
-    h1 { margin-bottom: 0; }
-    h2 { margin-top: 0; font-size: 1.2rem; }
-    .muted { color: #6b7280; }
-    .small { font-size: 0.9rem; }
+    h1 {
+      margin-bottom: 0;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+    }
+
+    .muted {
+      color: #6b7280;
+    }
+
+    .small {
+      font-size: 0.9rem;
+    }
 
     .notice {
       padding: 14px;
@@ -48,14 +62,17 @@
       margin: 20px 0;
     }
 
-    .card, .panel {
+    .card,
+    .panel {
       background: white;
       border-radius: 10px;
       padding: 18px;
       box-shadow: 0 1px 4px #00000012;
     }
 
-    .panel { margin-bottom: 18px; }
+    .panel {
+      margin-bottom: 18px;
+    }
 
     .value {
       margin-top: 8px;
@@ -64,7 +81,9 @@
       overflow-wrap: anywhere;
     }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap {
+      overflow-x: auto;
+    }
 
     table {
       width: 100%;
@@ -72,7 +91,8 @@
       text-align: left;
     }
 
-    th, td {
+    th,
+    td {
       padding: 10px;
       border-bottom: 1px solid #e5e7eb;
       vertical-align: top;
@@ -83,13 +103,78 @@
       white-space: nowrap;
     }
 
-    select, button {
+    select,
+    button {
       max-width: 100%;
       padding: 8px;
       font-size: 1rem;
     }
 
-    button { cursor: pointer; }
+    button {
+      cursor: pointer;
+    }
+
+    /* 今日のインスタンス観測タイムライン */
+    .timeline-scroll {
+      overflow-x: auto;
+    }
+
+    .timeline-inner {
+      min-width: 732px;
+    }
+
+    .timeline-axis,
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 220px minmax(500px, 1fr);
+      gap: 12px;
+      align-items: center;
+    }
+
+    .timeline-axis {
+      margin-bottom: 8px;
+      color: #6b7280;
+      font-size: 0.85rem;
+    }
+
+    .timeline-hours {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .timeline-row {
+      padding: 9px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .timeline-name {
+      overflow-wrap: anywhere;
+      font-size: 0.9rem;
+    }
+
+    .timeline-track {
+      position: relative;
+      height: 24px;
+      overflow: hidden;
+      border-radius: 4px;
+      background-color: #e5e7eb;
+
+      background-image: linear-gradient(
+        to right,
+        transparent calc(100% - 1px),
+        #9ca3af calc(100% - 1px)
+      );
+
+      background-size: 25% 100%;
+    }
+
+    .timeline-segment {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      min-width: 1px;
+      background: #2563eb;
+    }
   </style>
 </head>
 
@@ -142,6 +227,7 @@
 
     <section class="panel">
       <h2>サービス一覧</h2>
+
       <p class="muted">
         停止設定はスリープ状態とは別です。
         「データなし」は必ず0という意味ではありません。
@@ -158,11 +244,45 @@
               <th>推定稼働時間</th>
             </tr>
           </thead>
+
           <tbody id="services"></tbody>
         </table>
       </div>
 
       <p id="empty" class="muted" hidden>サービスがありません。</p>
+    </section>
+
+    <section class="panel">
+      <h2>今日のインスタンス観測状況</h2>
+
+      <p class="muted">
+        日本時間の0:00〜24:00。
+        青色はメモリの観測データがあった分です。
+        灰色はデータがない時間で、スリープとは限りません。
+      </p>
+
+      <p id="timeline-date" class="muted"></p>
+      <p id="timeline-coverage" class="muted"></p>
+
+      <div class="timeline-scroll">
+        <div class="timeline-inner">
+          <div class="timeline-axis">
+            <div>サービス / インスタンス</div>
+
+            <div class="timeline-hours">
+              <span>0:00</span>
+              <span>6:00</span>
+              <span>12:00</span>
+              <span>18:00</span>
+              <span>24:00</span>
+            </div>
+          </div>
+
+          <div id="timeline-rows"></div>
+        </div>
+      </div>
+
+      <p id="timeline-message" class="muted"></p>
     </section>
 
     <section class="panel">
@@ -172,7 +292,8 @@
       <select id="service-select"></select>
 
       <p class="muted">
-        日時は日本時間です。APIから返らなかった時間帯は表示しません。
+        日時は日本時間です。
+        APIから返らなかった時間帯は表示しません。
       </p>
 
       <div class="table-wrap">
@@ -183,6 +304,7 @@
               <th>通信量</th>
             </tr>
           </thead>
+
           <tbody id="points"></tbody>
         </table>
       </div>
@@ -225,6 +347,7 @@
       const rounded = Math.round(minutes);
       const hours = Math.floor(rounded / 60);
       const rest = rounded % 60;
+
       return `約 ${hours}時間 ${rest}分`;
     }
 
@@ -248,10 +371,9 @@
 
     function summarizeBandwidth(service) {
       if (service.bandwidth_status !== "ok") {
-        return { status: "error", totals: {} };
+        return { status: "error", totals: new Map() };
       }
 
-      // Mapを使い、API由来の単位を安全に集計
       const totals = new Map();
       let count = 0;
 
@@ -290,7 +412,6 @@
 
       const estimate = service.instance_hours_estimate;
 
-      // 新しいcollectorの実行前なら不明
       if (!estimate) {
         return { status: "empty", minutes: 0 };
       }
@@ -381,11 +502,182 @@
 
     function updateSelectedPoints() {
       const select = document.getElementById("service-select");
+
       const selected = (currentData?.services || []).find(
         service => service.id === select.value
       );
 
       renderPoints(selected);
+    }
+
+    function renderTodayTimeline(data) {
+      const rows = document.getElementById("timeline-rows");
+      const dateLabel = document.getElementById("timeline-date");
+      const coverage = document.getElementById("timeline-coverage");
+      const message = document.getElementById("timeline-message");
+
+      rows.replaceChildren();
+      message.textContent = "";
+
+      const end = new Date(data.period_end);
+
+      if (Number.isNaN(end.getTime())) {
+        dateLabel.textContent = "";
+        coverage.textContent = "";
+        message.textContent = "対象日を取得できませんでした。";
+        return;
+      }
+
+      // 取得終了日時を基準に、日本時間の0時を求める
+      const jstOffsetMs = 9 * 60 * 60 * 1000;
+      const shifted = new Date(end.getTime() + jstOffsetMs);
+
+      const todayStartMs =
+        Date.UTC(
+          shifted.getUTCFullYear(),
+          shifted.getUTCMonth(),
+          shifted.getUTCDate()
+        ) - jstOffsetMs;
+
+      const todayEndMs = todayStartMs + 24 * 60 * 60 * 1000;
+
+      const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+
+      dateLabel.textContent =
+        `対象日：${dateFormatter.format(end)}（日本時間・最終取得日時基準）`;
+
+      let instanceRows = 0;
+      let servicesWithoutData = 0;
+      let servicesWithIssues = 0;
+
+      for (const service of data.services || []) {
+        if (service.type !== "web_service") continue;
+
+        const estimate = service.instance_hours_estimate;
+        const observations = estimate?.today_observations;
+
+        if (
+          estimate?.status === "partial" ||
+          estimate?.status === "error"
+        ) {
+          servicesWithIssues++;
+        }
+
+        if (!Array.isArray(observations) || observations.length === 0) {
+          servicesWithoutData++;
+          continue;
+        }
+
+        for (const observation of observations) {
+          if (!Array.isArray(observation.minutes)) continue;
+
+          const minuteSet = new Set();
+
+          for (const value of observation.minutes) {
+            const timestamp = new Date(value).getTime();
+
+            if (
+              Number.isFinite(timestamp) &&
+              timestamp >= todayStartMs &&
+              timestamp < todayEndMs &&
+              timestamp < end.getTime()
+            ) {
+              minuteSet.add(
+                Math.floor((timestamp - todayStartMs) / 60000)
+              );
+            }
+          }
+
+          const minutes = Array.from(minuteSet).sort((a, b) => a - b);
+
+          if (minutes.length === 0) continue;
+
+          instanceRows++;
+
+          const row = document.createElement("div");
+          row.className = "timeline-row";
+
+          const name = document.createElement("div");
+          name.className = "timeline-name";
+
+          const serviceName = document.createElement("strong");
+          serviceName.textContent = service.name || "名前なし";
+
+          const instanceName = document.createElement("div");
+          instanceName.className = "muted small";
+          instanceName.textContent =
+            observation.instance_id || "インスタンスID不明";
+
+          name.appendChild(serviceName);
+          name.appendChild(instanceName);
+
+          const track = document.createElement("div");
+          track.className = "timeline-track";
+          track.title = `今日の観測点：${minutes.length}分`;
+
+          let segmentStart = minutes[0];
+          let previous = minutes[0];
+
+          function addSegment(startMinute, endMinute) {
+            const segment = document.createElement("div");
+            segment.className = "timeline-segment";
+
+            segment.style.left = `${startMinute / 1440 * 100}%`;
+            segment.style.width =
+              `${(endMinute - startMinute) / 1440 * 100}%`;
+
+            const formatTime = totalMinutes => {
+              const hour = Math.floor(totalMinutes / 60);
+              const minute = totalMinutes % 60;
+
+              return (
+                `${String(hour).padStart(2, "0")}:` +
+                `${String(minute).padStart(2, "0")}`
+              );
+            };
+
+            segment.title =
+              `${formatTime(startMinute)}〜` +
+              `${formatTime(endMinute)}：観測あり`;
+
+            track.appendChild(segment);
+          }
+
+          // 連続した分をまとめて1本の棒にする
+          for (let i = 1; i < minutes.length; i++) {
+            const minute = minutes[i];
+
+            if (minute > previous + 1) {
+              addSegment(segmentStart, previous + 1);
+              segmentStart = minute;
+            }
+
+            previous = minute;
+          }
+
+          addSegment(segmentStart, previous + 1);
+
+          row.appendChild(name);
+          row.appendChild(track);
+          rows.appendChild(row);
+        }
+      }
+
+      coverage.textContent =
+        `表示：${instanceRows}インスタンス / ` +
+        `今日のデータなし：${servicesWithoutData}サービス / ` +
+        `一部取得失敗・エラー：${servicesWithIssues}サービス`;
+
+      if (instanceRows === 0) {
+        message.textContent =
+          "今日の観測データがありません。" +
+          "新しい収集処理を実行した後に確認してください。";
+      }
     }
 
     function renderData(data) {
@@ -520,7 +812,9 @@
         "取得できた観測点のみの推定値です。";
 
       document.getElementById("message").textContent = "";
+
       updateSelectedPoints();
+      renderTodayTimeline(data);
     }
 
     async function fetchData() {
@@ -598,8 +892,10 @@
 
             if (latest.generated_at !== previousTimestamp) {
               renderData(latest);
+
               status.textContent =
                 `新しいデータを表示しました：${formatDate(latest.generated_at)}`;
+
               return;
             }
 
