@@ -6,7 +6,9 @@
   <title>Render Monitor</title>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -22,14 +24,18 @@
       padding: 24px 16px;
     }
 
-    h1 { margin-bottom: 0; }
-
-    h2 {
-      font-size: 1.2rem;
-      margin-top: 0;
+    h1 {
+      margin-bottom: 0;
     }
 
-    .muted { color: #6b7280; }
+    h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+    }
+
+    .muted {
+      color: #6b7280;
+    }
 
     .notice {
       padding: 14px;
@@ -45,23 +51,28 @@
       margin: 20px 0;
     }
 
-    .card, .panel {
+    .card,
+    .panel {
       background: white;
       border-radius: 10px;
       padding: 18px;
       box-shadow: 0 1px 4px #00000012;
     }
 
-    .panel { margin-bottom: 18px; }
+    .panel {
+      margin-bottom: 18px;
+    }
 
     .value {
+      margin-top: 8px;
       font-size: 1.35rem;
       font-weight: bold;
-      margin-top: 8px;
       overflow-wrap: anywhere;
     }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap {
+      overflow-x: auto;
+    }
 
     table {
       width: 100%;
@@ -69,7 +80,8 @@
       text-align: left;
     }
 
-    th, td {
+    th,
+    td {
       padding: 10px;
       border-bottom: 1px solid #e5e7eb;
       vertical-align: top;
@@ -91,12 +103,16 @@
 <body>
   <main>
     <h1>Render Monitor</h1>
-    <p class="muted">サービス一覧と過去30日間の通信量</p>
+    <p class="muted">
+      サービス一覧と今月の通信量（日本時間）
+    </p>
 
     <div class="notice">
-      通信量はRender APIの1時間ごとの値を合計しています。
-      APIの単位はそのまま表示しており、Billing画面の値との一致は未確認です。<br>
-      スリープ状態・起動履歴・稼働時間は、取得方法が未確認のため表示できません。
+      通信量は、日本時間の今月1日0時から取得した、
+      Render APIの1時間ごとの値を合計しています。<br>
+      APIの単位はそのまま表示しています。
+      RenderのBilling画面の値との一致は未確認です。<br>
+      合計稼働時間は取得方法が分かっていないため「不明」です。
     </div>
 
     <div class="grid">
@@ -106,7 +122,7 @@
       </div>
 
       <div class="card">
-        <div class="muted">取得できた通信量の合計</div>
+        <div class="muted">今月の取得できた通信量</div>
         <div class="value" id="total-bandwidth">-</div>
       </div>
 
@@ -129,6 +145,7 @@
 
     <section class="panel">
       <h2>サービス一覧</h2>
+
       <p class="muted">
         停止設定はスリープ状態とは別です。
         「データなし」は通信量が必ず0という意味ではありません。
@@ -141,15 +158,17 @@
               <th>名前</th>
               <th>種類</th>
               <th>停止設定</th>
-              <th>通信量</th>
-              <th>起動・スリープ</th>
+              <th>今月の通信量</th>
             </tr>
           </thead>
+
           <tbody id="services"></tbody>
         </table>
       </div>
 
-      <p id="empty" class="muted" hidden>サービスがありません。</p>
+      <p id="empty" class="muted" hidden>
+        サービスがありません。
+      </p>
     </section>
 
     <section class="panel">
@@ -159,7 +178,7 @@
       <select id="service-select"></select>
 
       <p class="muted">
-        日時はブラウザのタイムゾーンで表示します。
+        日時は日本時間で表示します。
         APIから返らなかった時間帯は表示していません。
       </p>
 
@@ -171,6 +190,7 @@
               <th>通信量</th>
             </tr>
           </thead>
+
           <tbody id="points"></tbody>
         </table>
       </div>
@@ -184,9 +204,14 @@
   <script>
     function formatDate(value) {
       const date = new Date(value);
-      return Number.isNaN(date.getTime())
-        ? String(value ?? "不明")
-        : date.toLocaleString("ja-JP");
+
+      if (Number.isNaN(date.getTime())) {
+        return String(value ?? "不明");
+      }
+
+      return date.toLocaleString("ja-JP", {
+        timeZone: "Asia/Tokyo"
+      });
     }
 
     function formatNumber(value) {
@@ -204,19 +229,24 @@
     function serviceType(type) {
       if (type === "static_site") return "Static Site";
       if (type === "web_service") return "Web Service";
+
       return type || "不明";
     }
 
     function suspendedText(value) {
       if (value === "suspended") return "停止設定あり";
       if (value === "not_suspended") return "停止設定なし";
+
       return value || "不明";
     }
 
-    // 同じ単位の系列だけを合計する。
+    // 同じ単位の値だけを合計する
     function summarize(service) {
       if (service.bandwidth_status !== "ok") {
-        return { status: "error", totals: {} };
+        return {
+          status: "error",
+          totals: {}
+        };
       }
 
       const totals = {};
@@ -226,22 +256,36 @@
         const unit = series.unit || "単位不明";
 
         for (const point of series.values || []) {
-          if (typeof point.value !== "number") continue;
+          if (
+            typeof point.value !== "number" ||
+            !Number.isFinite(point.value)
+          ) {
+            continue;
+          }
+
           totals[unit] = (totals[unit] || 0) + point.value;
           count++;
         }
       }
 
       if (count === 0) {
-        return { status: "empty", totals: {} };
+        return {
+          status: "empty",
+          totals: {}
+        };
       }
 
-      return { status: "ok", totals };
+      return {
+        status: "ok",
+        totals
+      };
     }
 
     function totalsText(totals) {
       return Object.entries(totals)
-        .map(([unit, value]) => `${formatNumber(value)} ${unit}`)
+        .map(([unit, value]) => {
+          return `${formatNumber(value)} ${unit}`;
+        })
         .join(" / ");
     }
 
@@ -258,7 +302,8 @@
       }
 
       if (service.bandwidth_status !== "ok") {
-        message.textContent = "このサービスの通信量を取得できませんでした。";
+        message.textContent =
+          "このサービスの通信量を取得できませんでした。";
         return;
       }
 
@@ -276,19 +321,25 @@
         }
       }
 
-      points.sort((a, b) =>
-        String(b.timestamp).localeCompare(String(a.timestamp))
-      );
+      points.sort((a, b) => {
+        return String(b.timestamp).localeCompare(String(a.timestamp));
+      });
 
       if (points.length === 0) {
-        message.textContent = "この期間のデータは返されませんでした。";
+        message.textContent =
+          "この期間のデータは返されませんでした。";
         return;
       }
 
       for (const point of points) {
         const row = document.createElement("tr");
+
         addCell(row, formatDate(point.timestamp));
-        addCell(row, `${formatNumber(point.value)} ${point.unit}`);
+        addCell(
+          row,
+          `${formatNumber(point.value)} ${point.unit}`
+        );
+
         tbody.appendChild(row);
       }
     }
@@ -297,14 +348,20 @@
       const message = document.getElementById("message");
 
       try {
-        const response = await fetch("data.json", { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const response = await fetch("data.json", {
+          cache: "no-store"
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
 
         const data = await response.json();
 
         if (!data.generated_at || !Array.isArray(data.services)) {
           message.textContent =
-            "新しい形式のデータがまだありません。GitHub Actionsを実行してください。";
+            "新しい形式のデータがまだありません。" +
+            "GitHub Actionsを実行してください。";
           return;
         }
 
@@ -312,10 +369,13 @@
 
         document.getElementById("service-count").textContent =
           `${services.length} 件`;
+
         document.getElementById("last-update").textContent =
           formatDate(data.generated_at);
+
         document.getElementById("period").textContent =
-          `${formatDate(data.period_start)} ～ ${formatDate(data.period_end)}`;
+          `${formatDate(data.period_start)} ～ ` +
+          `${formatDate(data.period_end)}（日本時間）`;
 
         const tbody = document.getElementById("services");
         const select = document.getElementById("service-select");
@@ -337,15 +397,21 @@
           if (summary.status === "error") {
             errorCount++;
             bandwidthText = "取得エラー";
+
           } else if (summary.status === "empty") {
             emptyCount++;
             bandwidthText = "データなし";
+
           } else {
             dataCount++;
             bandwidthText = totalsText(summary.totals);
 
-            for (const [unit, value] of Object.entries(summary.totals)) {
-              grandTotals[unit] = (grandTotals[unit] || 0) + value;
+            for (
+              const [unit, value]
+              of Object.entries(summary.totals)
+            ) {
+              grandTotals[unit] =
+                (grandTotals[unit] || 0) + value;
             }
           }
 
@@ -353,10 +419,6 @@
           addCell(row, serviceType(service.type));
           addCell(row, suspendedText(service.suspended));
           addCell(row, bandwidthText);
-          addCell(
-            row,
-            service.type === "static_site" ? "対象外" : "不明"
-          );
 
           tbody.appendChild(row);
 
@@ -366,9 +428,13 @@
           select.appendChild(option);
         }
 
-        document.getElementById("empty").hidden = services.length !== 0;
+        document.getElementById("empty").hidden =
+          services.length !== 0;
+
         document.getElementById("total-bandwidth").textContent =
-          dataCount > 0 ? totalsText(grandTotals) : "データなし";
+          dataCount > 0
+            ? totalsText(grandTotals)
+            : "データなし";
 
         document.getElementById("coverage").textContent =
           `データあり：${dataCount}件 / ` +
@@ -380,6 +446,7 @@
           const selected = services.find(
             service => service.id === select.value
           );
+
           renderPoints(selected);
         }
 
@@ -392,6 +459,7 @@
       }
     }
 
+    // ページを開いたときに data.json を読み込む
     load();
   </script>
 </body>
