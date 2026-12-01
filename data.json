@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-01T13:33:03Z",
+  "generated_at": "2026-12-01T13:36:57Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-01T13:33:03Z",
+  "period_end": "2026-12-01T13:36:57Z",
   "period_timezone": "Asia/Tokyo",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
@@ -863,7 +863,7 @@
             },
             {
               "timestamp": "2026-12-01T13:00:00Z",
-              "value": 0.19009972
+              "value": 0.22092056
             }
           ]
         }
@@ -1225,15 +1225,15 @@
             },
             {
               "timestamp": "2026-12-01T13:00:00Z",
-              "value": 0.009372711
+              "value": 0.010662079
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 140,
-        "instance_count": 30,
+        "minutes": 143,
+        "instance_count": 31,
         "failed_chunks": 0,
         "skipped_series": 0,
         "skipped_points": 0,
@@ -1511,6 +1511,14 @@
               "2026-12-01T09:45:00Z",
               "2026-12-01T09:46:00Z",
               "2026-12-01T09:47:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dc7902jrjlhs73991gtg-wmj5l",
+            "minutes": [
+              "2026-12-01T13:34:00Z",
+              "2026-12-01T13:35:00Z",
+              "2026-12-01T13:36:00Z"
             ]
           },
           {
