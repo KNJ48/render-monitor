@@ -44,6 +44,13 @@
       border-radius: 8px;
     }
 
+    .status {
+      padding: 12px;
+      margin: 16px 0;
+      background: #eff6ff;
+      border-radius: 8px;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -92,10 +99,16 @@
       white-space: nowrap;
     }
 
-    select {
+    select,
+    button {
       max-width: 100%;
       padding: 8px;
       font-size: 1rem;
+    }
+
+    button {
+      cursor: pointer;
+      margin-left: 8px;
     }
   </style>
 </head>
@@ -103,16 +116,23 @@
 <body>
   <main>
     <h1>Render Monitor</h1>
+
     <p class="muted">
       サービス一覧と今月の通信量（日本時間）
     </p>
 
     <div class="notice">
-      通信量は、日本時間の今月1日0時から取得した、
+      通信量は、日本時間の今月1日0時から取得した
       Render APIの1時間ごとの値を合計しています。<br>
-      APIの単位はそのまま表示しています。
+      APIの単位をそのまま表示しています。
       RenderのBilling画面の値との一致は未確認です。<br>
-      合計稼働時間は取得方法が分かっていないため「不明」です。
+      合計稼働時間は、取得方法が分かっていないため「不明」です。
+    </div>
+
+    <div class="status">
+      <strong>更新状況：</strong>
+      <span id="update-status">準備中…</span>
+      <button id="update-button" type="button">更新を依頼</button>
     </div>
 
     <div class="grid">
@@ -202,6 +222,21 @@
   </main>
 
   <script>
+    /*
+      ここを中継用Web ServiceのURLに変更する。
+      末尾の / は不要。
+
+      例：
+      const RELAY_URL = "https://my-render-relay.onrender.com";
+    */
+    const RELAY_URL = "https://ここを変更.onrender.com";
+
+    const POLL_INTERVAL_MS = 15000;
+    const POLL_COUNT = 20;
+
+    let currentData = null;
+    let updating = false;
+
     function formatDate(value) {
       const date = new Date(value);
 
@@ -229,18 +264,15 @@
     function serviceType(type) {
       if (type === "static_site") return "Static Site";
       if (type === "web_service") return "Web Service";
-
       return type || "不明";
     }
 
     function suspendedText(value) {
       if (value === "suspended") return "停止設定あり";
       if (value === "not_suspended") return "停止設定なし";
-
       return value || "不明";
     }
 
-    // 同じ単位の値だけを合計する
     function summarize(service) {
       if (service.bandwidth_status !== "ok") {
         return {
@@ -283,9 +315,7 @@
 
     function totalsText(totals) {
       return Object.entries(totals)
-        .map(([unit, value]) => {
-          return `${formatNumber(value)} ${unit}`;
-        })
+        .map(([unit, value]) => `${formatNumber(value)} ${unit}`)
         .join(" / ");
     }
 
@@ -313,6 +343,13 @@
         const unit = series.unit || "単位不明";
 
         for (const point of series.values || []) {
+          if (
+            typeof point.value !== "number" ||
+            !Number.isFinite(point.value)
+          ) {
+            continue;
+          }
+
           points.push({
             timestamp: point.timestamp,
             value: point.value,
@@ -321,9 +358,9 @@
         }
       }
 
-      points.sort((a, b) => {
-        return String(b.timestamp).localeCompare(String(a.timestamp));
-      });
+      points.sort((a, b) =>
+        String(b.timestamp).localeCompare(String(a.timestamp))
+      );
 
       if (points.length === 0) {
         message.textContent =
@@ -335,132 +372,225 @@
         const row = document.createElement("tr");
 
         addCell(row, formatDate(point.timestamp));
-        addCell(
-          row,
-          `${formatNumber(point.value)} ${point.unit}`
-        );
+        addCell(row, `${formatNumber(point.value)} ${point.unit}`);
 
         tbody.appendChild(row);
       }
     }
 
-    async function load() {
-      const message = document.getElementById("message");
+    function updateSelectedPoints() {
+      const select = document.getElementById("service-select");
+
+      const selected = (currentData?.services || []).find(
+        service => service.id === select.value
+      );
+
+      renderPoints(selected);
+    }
+
+    function renderData(data) {
+      currentData = data;
+
+      const services = data.services;
+      const tbody = document.getElementById("services");
+      const select = document.getElementById("service-select");
+
+      // 更新前の選択を維持する
+      const previousSelection = select.value;
+
+      tbody.replaceChildren();
+      select.replaceChildren();
+
+      document.getElementById("service-count").textContent =
+        `${services.length} 件`;
+
+      document.getElementById("last-update").textContent =
+        formatDate(data.generated_at);
+
+      document.getElementById("period").textContent =
+        `${formatDate(data.period_start)} ～ ` +
+        `${formatDate(data.period_end)}（日本時間）`;
+
+      const grandTotals = {};
+      let errorCount = 0;
+      let emptyCount = 0;
+      let dataCount = 0;
+
+      for (const service of services) {
+        const summary = summarize(service);
+        const row = document.createElement("tr");
+
+        let bandwidthText;
+
+        if (summary.status === "error") {
+          errorCount++;
+          bandwidthText = "取得エラー";
+
+        } else if (summary.status === "empty") {
+          emptyCount++;
+          bandwidthText = "データなし";
+
+        } else {
+          dataCount++;
+          bandwidthText = totalsText(summary.totals);
+
+          for (const [unit, value] of Object.entries(summary.totals)) {
+            grandTotals[unit] = (grandTotals[unit] || 0) + value;
+          }
+        }
+
+        addCell(row, service.name);
+        addCell(row, serviceType(service.type));
+        addCell(row, suspendedText(service.suspended));
+        addCell(row, bandwidthText);
+
+        tbody.appendChild(row);
+
+        const option = document.createElement("option");
+        option.value = service.id;
+        option.textContent = service.name;
+        select.appendChild(option);
+      }
+
+      if (services.some(service => service.id === previousSelection)) {
+        select.value = previousSelection;
+      }
+
+      document.getElementById("empty").hidden =
+        services.length !== 0;
+
+      document.getElementById("total-bandwidth").textContent =
+        dataCount > 0
+          ? totalsText(grandTotals)
+          : "データなし";
+
+      document.getElementById("coverage").textContent =
+        `データあり：${dataCount}件 / ` +
+        `データなし：${emptyCount}件 / ` +
+        `取得エラー：${errorCount}件。` +
+        "合計はデータが返ったサービスのみを対象にしています。";
+
+      document.getElementById("message").textContent = "";
+      updateSelectedPoints();
+    }
+
+    async function fetchData() {
+      const response = await fetch("data.json", {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error(`data.json: HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.generated_at || !Array.isArray(data.services)) {
+        throw new Error(
+          "data.jsonが新しい形式ではありません。Actionsを実行してください。"
+        );
+      }
+
+      return data;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function requestUpdate() {
+      if (updating) return;
+
+      updating = true;
+
+      const status = document.getElementById("update-status");
+      const button = document.getElementById("update-button");
+      button.disabled = true;
 
       try {
-        const response = await fetch("data.json", {
-          cache: "no-store"
+        const previousTimestamp = currentData?.generated_at || null;
+
+        status.textContent =
+          "更新を依頼しています。中継サービスの起動に時間がかかる場合があります…";
+
+        const response = await fetch(`${RELAY_URL}/trigger`, {
+          method: "POST"
         });
 
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
+        if (response.status === 429) {
+          status.textContent =
+            "最近更新が依頼されています。新しいデータの反映を待ちます…";
+        } else if (!response.ok) {
+          let detail = "";
 
-        const data = await response.json();
-
-        if (!data.generated_at || !Array.isArray(data.services)) {
-          message.textContent =
-            "新しい形式のデータがまだありません。" +
-            "GitHub Actionsを実行してください。";
-          return;
-        }
-
-        const services = data.services;
-
-        document.getElementById("service-count").textContent =
-          `${services.length} 件`;
-
-        document.getElementById("last-update").textContent =
-          formatDate(data.generated_at);
-
-        document.getElementById("period").textContent =
-          `${formatDate(data.period_start)} ～ ` +
-          `${formatDate(data.period_end)}（日本時間）`;
-
-        const tbody = document.getElementById("services");
-        const select = document.getElementById("service-select");
-
-        tbody.replaceChildren();
-        select.replaceChildren();
-
-        const grandTotals = {};
-        let errorCount = 0;
-        let emptyCount = 0;
-        let dataCount = 0;
-
-        for (const service of services) {
-          const summary = summarize(service);
-          const row = document.createElement("tr");
-
-          let bandwidthText;
-
-          if (summary.status === "error") {
-            errorCount++;
-            bandwidthText = "取得エラー";
-
-          } else if (summary.status === "empty") {
-            emptyCount++;
-            bandwidthText = "データなし";
-
-          } else {
-            dataCount++;
-            bandwidthText = totalsText(summary.totals);
-
-            for (
-              const [unit, value]
-              of Object.entries(summary.totals)
-            ) {
-              grandTotals[unit] =
-                (grandTotals[unit] || 0) + value;
+          try {
+            const errorData = await response.json();
+            if (errorData.github_status) {
+              detail = `（GitHub: HTTP ${errorData.github_status}）`;
             }
+          } catch (_) {
+            // エラー本文を読めない場合はHTTPステータスだけ表示
           }
 
-          addCell(row, service.name);
-          addCell(row, serviceType(service.type));
-          addCell(row, suspendedText(service.suspended));
-          addCell(row, bandwidthText);
-
-          tbody.appendChild(row);
-
-          const option = document.createElement("option");
-          option.value = service.id;
-          option.textContent = service.name;
-          select.appendChild(option);
+          throw new Error(`更新依頼: HTTP ${response.status}${detail}`);
+        } else {
+          status.textContent =
+            "更新を依頼しました。Actionsとデプロイの完了を待っています…";
         }
 
-        document.getElementById("empty").hidden =
-          services.length !== 0;
+        for (let i = 0; i < POLL_COUNT; i++) {
+          await sleep(POLL_INTERVAL_MS);
 
-        document.getElementById("total-bandwidth").textContent =
-          dataCount > 0
-            ? totalsText(grandTotals)
-            : "データなし";
+          try {
+            const latest = await fetchData();
 
-        document.getElementById("coverage").textContent =
-          `データあり：${dataCount}件 / ` +
-          `データなし：${emptyCount}件 / ` +
-          `取得エラー：${errorCount}件。` +
-          "合計はデータが返ったサービスのみを対象にしています。";
-
-        function updatePoints() {
-          const selected = services.find(
-            service => service.id === select.value
-          );
-
-          renderPoints(selected);
+            if (latest.generated_at !== previousTimestamp) {
+              renderData(latest);
+              status.textContent =
+                `新しいデータを表示しました：${formatDate(latest.generated_at)}`;
+              return;
+            }
+          } catch (error) {
+            // 一時的に取得できなくても次の確認を待つ
+            console.warn("更新確認に失敗:", error.message);
+          }
         }
 
-        select.addEventListener("change", updatePoints);
-        updatePoints();
+        status.textContent =
+          "新しいデータを確認できませんでした。" +
+          "GitHub ActionsとRenderのデプロイを確認してください。";
 
       } catch (error) {
-        message.textContent =
-          `データを読み込めませんでした: ${error.message}`;
+        status.textContent = `自動更新できませんでした：${error.message}`;
+
+      } finally {
+        updating = false;
+        button.disabled = false;
       }
     }
 
-    // ページを開いたときに data.json を読み込む
-    load();
+    async function start() {
+      const message = document.getElementById("message");
+
+      try {
+        const data = await fetchData();
+        renderData(data);
+      } catch (error) {
+        message.textContent =
+          `保存済みデータを読み込めませんでした：${error.message}`;
+      }
+
+      // サイトを開いたらActionsの実行を依頼
+      requestUpdate();
+    }
+
+    document.getElementById("service-select")
+      .addEventListener("change", updateSelectedPoints);
+
+    document.getElementById("update-button")
+      .addEventListener("click", requestUpdate);
+
+    start();
   </script>
 </body>
 </html>
