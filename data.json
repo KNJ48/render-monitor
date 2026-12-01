@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-01T14:11:13Z",
+  "generated_at": "2026-12-01T14:14:02Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-01T14:11:13Z",
+  "period_end": "2026-12-01T14:14:02Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-11-30T14:11:13Z",
-  "timeline_end": "2026-12-01T14:11:13Z",
+  "timeline_start": "2026-11-30T14:14:02Z",
+  "timeline_end": "2026-12-01T14:14:02Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -109,13 +109,17 @@
             {
               "timestamp": "2026-12-01T08:00:00Z",
               "value": 7.343292e-05
+            },
+            {
+              "timestamp": "2026-12-01T14:00:00Z",
+              "value": 0.25513744
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 55,
+        "minutes": 58,
         "instance_count": 4,
         "failed_chunks": 0,
         "skipped_series": 0,
@@ -129,7 +133,10 @@
             "instance_id": "srv-db33auu0tbcc738inii0-29tl7",
             "minutes": [
               "2026-12-01T14:10:00Z",
-              "2026-12-01T14:11:00Z"
+              "2026-12-01T14:11:00Z",
+              "2026-12-01T14:12:00Z",
+              "2026-12-01T14:13:00Z",
+              "2026-12-01T14:14:00Z"
             ]
           },
           {
@@ -337,7 +344,7 @@
             },
             {
               "timestamp": "2026-12-01T14:00:00Z",
-              "value": 0.000415802
+              "value": 0.003063202
             }
           ]
         }
@@ -935,7 +942,7 @@
             },
             {
               "timestamp": "2026-12-01T14:00:00Z",
-              "value": 0.13279057
+              "value": 0.18282986
             }
           ]
         }
@@ -1013,7 +1020,7 @@
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 221,
+        "minutes": 224,
         "instance_count": 13,
         "failed_chunks": 0,
         "skipped_series": 0,
@@ -1046,7 +1053,6 @@
           {
             "instance_id": "srv-davmvs0u01pc73fd6ung-2spgv",
             "minutes": [
-              "2026-11-30T14:13:00Z",
               "2026-11-30T14:14:00Z",
               "2026-11-30T14:15:00Z",
               "2026-11-30T14:16:00Z",
@@ -1102,13 +1108,6 @@
               "2026-11-30T14:41:00Z",
               "2026-11-30T14:42:00Z",
               "2026-11-30T14:43:00Z"
-            ]
-          },
-          {
-            "instance_id": "srv-davmvs0u01pc73fd6ung-bzzdr",
-            "minutes": [
-              "2026-11-30T14:11:00Z",
-              "2026-11-30T14:12:00Z"
             ]
           },
           {
@@ -1186,7 +1185,10 @@
               "2026-12-01T14:08:00Z",
               "2026-12-01T14:09:00Z",
               "2026-12-01T14:10:00Z",
-              "2026-12-01T14:11:00Z"
+              "2026-12-01T14:11:00Z",
+              "2026-12-01T14:12:00Z",
+              "2026-12-01T14:13:00Z",
+              "2026-12-01T14:14:00Z"
             ]
           },
           {
@@ -1398,15 +1400,15 @@
             },
             {
               "timestamp": "2026-12-01T14:00:00Z",
-              "value": 0.0040044785
+              "value": 0.0058145523
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 179,
-        "instance_count": 43,
+        "minutes": 181,
+        "instance_count": 44,
         "failed_chunks": 0,
         "skipped_series": 0,
         "skipped_points": 0,
@@ -1457,6 +1459,13 @@
             "instance_id": "srv-dc7902jrjlhs73991gtg-7tndg",
             "minutes": [
               "2026-12-01T13:08:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dc7902jrjlhs73991gtg-8bz6d",
+            "minutes": [
+              "2026-12-01T14:13:00Z",
+              "2026-12-01T14:14:00Z"
             ]
           },
           {
@@ -1856,14 +1865,14 @@
       "bandwidth_status": "error",
       "bandwidth": [],
       "instance_hours_estimate": {
-        "status": "empty",
+        "status": "partial",
         "minutes": 0,
         "instance_count": 0,
-        "failed_chunks": 0,
+        "failed_chunks": 1,
         "skipped_series": 0,
         "skipped_points": 0,
         "timeline_status": "partial",
-        "timeline_failed_chunks": 1,
+        "timeline_failed_chunks": 2,
         "timeline_skipped_series": 0,
         "timeline_skipped_points": 0,
         "timeline_observations": []
@@ -1947,14 +1956,14 @@
             },
             {
               "timestamp": "2026-12-01T14:00:00Z",
-              "value": 0.10401249
+              "value": 0.12596512
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 294,
+        "minutes": 297,
         "instance_count": 11,
         "failed_chunks": 0,
         "skipped_series": 0,
@@ -2198,7 +2207,10 @@
               "2026-12-01T14:08:00Z",
               "2026-12-01T14:09:00Z",
               "2026-12-01T14:10:00Z",
-              "2026-12-01T14:11:00Z"
+              "2026-12-01T14:11:00Z",
+              "2026-12-01T14:12:00Z",
+              "2026-12-01T14:13:00Z",
+              "2026-12-01T14:14:00Z"
             ]
           },
           {
@@ -2243,9 +2255,6 @@
           {
             "instance_id": "srv-dc57cgc9v7es739flccg-mm6xg",
             "minutes": [
-              "2026-11-30T14:11:00Z",
-              "2026-11-30T14:12:00Z",
-              "2026-11-30T14:13:00Z",
               "2026-11-30T14:14:00Z",
               "2026-11-30T14:15:00Z",
               "2026-11-30T14:16:00Z",
