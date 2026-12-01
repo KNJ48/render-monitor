@@ -6,9 +6,7 @@
   <title>Render Monitor</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -24,18 +22,10 @@
       padding: 24px 16px;
     }
 
-    h1 {
-      margin-bottom: 0;
-    }
-
-    h2 {
-      margin-top: 0;
-      font-size: 1.2rem;
-    }
-
-    .muted {
-      color: #6b7280;
-    }
+    h1 { margin-bottom: 0; }
+    h2 { margin-top: 0; font-size: 1.2rem; }
+    .muted { color: #6b7280; }
+    .small { font-size: 0.9rem; }
 
     .notice {
       padding: 14px;
@@ -58,17 +48,14 @@
       margin: 20px 0;
     }
 
-    .card,
-    .panel {
+    .card, .panel {
       background: white;
       border-radius: 10px;
       padding: 18px;
       box-shadow: 0 1px 4px #00000012;
     }
 
-    .panel {
-      margin-bottom: 18px;
-    }
+    .panel { margin-bottom: 18px; }
 
     .value {
       margin-top: 8px;
@@ -77,13 +64,7 @@
       overflow-wrap: anywhere;
     }
 
-    .small {
-      font-size: 0.9rem;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
+    .table-wrap { overflow-x: auto; }
 
     table {
       width: 100%;
@@ -91,8 +72,7 @@
       text-align: left;
     }
 
-    th,
-    td {
+    th, td {
       padding: 10px;
       border-bottom: 1px solid #e5e7eb;
       vertical-align: top;
@@ -103,44 +83,32 @@
       white-space: nowrap;
     }
 
-    select,
-    button {
+    select, button {
       max-width: 100%;
       padding: 8px;
       font-size: 1rem;
     }
 
-    button {
-      cursor: pointer;
-      margin-left: 8px;
-    }
+    button { cursor: pointer; }
   </style>
 </head>
 
 <body>
   <main>
     <h1>Render Monitor</h1>
-
-    <p class="muted">
-      サービス一覧と今月の利用状況（日本時間）
-    </p>
+    <p class="muted">サービス一覧と今月の利用状況（日本時間）</p>
 
     <div class="notice">
-      通信量はRender APIの1時間ごとの値を合計しています。
-      Billing画面の値との一致は未確認です。<br>
-
-      稼働時間は、取得できたインスタンス数を
-      1時間ごとに合計した暫定値です。
-      データがないサービス・時間帯は不明で、
-      Billingの無料枠使用時間と一致する保証はありません。
+      稼働時間は、メモリの1分ごとの観測点から計算した推定値です。
+      データ欠損や集計方法の違いにより、Render Billingより多くも少なくも出ます。
+      正確な無料枠の使用量はBillingを確認してください。<br>
+      通信量もAPIの値を合計したもので、Billingとの一致は未確認です。
     </div>
 
-    <div class="status">
+    <div class="status" aria-live="polite">
       <strong>更新状況：</strong>
       <span id="update-status">準備中…</span>
-      <button id="update-button" type="button">
-        更新を依頼
-      </button>
+      <button id="update-button" type="button">更新を依頼</button>
     </div>
 
     <div class="grid">
@@ -155,7 +123,7 @@
       </div>
 
       <div class="card">
-        <div class="muted">今月の稼働時間の目安</div>
+        <div class="muted">今月の推定稼働時間</div>
         <div class="value" id="instance-hours">不明</div>
         <div class="muted small" id="instance-hours-coverage"></div>
       </div>
@@ -174,7 +142,6 @@
 
     <section class="panel">
       <h2>サービス一覧</h2>
-
       <p class="muted">
         停止設定はスリープ状態とは別です。
         「データなし」は必ず0という意味ではありません。
@@ -188,17 +155,14 @@
               <th>種類</th>
               <th>停止設定</th>
               <th>今月の通信量</th>
-              <th>稼働時間の目安</th>
+              <th>推定稼働時間</th>
             </tr>
           </thead>
-
           <tbody id="services"></tbody>
         </table>
       </div>
 
-      <p id="empty" class="muted" hidden>
-        サービスがありません。
-      </p>
+      <p id="empty" class="muted" hidden>サービスがありません。</p>
     </section>
 
     <section class="panel">
@@ -208,8 +172,7 @@
       <select id="service-select"></select>
 
       <p class="muted">
-        日時は日本時間です。
-        APIから返らなかった時間帯は表示していません。
+        日時は日本時間です。APIから返らなかった時間帯は表示しません。
       </p>
 
       <div class="table-wrap">
@@ -220,7 +183,6 @@
               <th>通信量</th>
             </tr>
           </thead>
-
           <tbody id="points"></tbody>
         </table>
       </div>
@@ -232,13 +194,7 @@
   </main>
 
   <script>
-    /*
-      ここを中継用Web ServiceのURLに変更してください。
-      末尾の / は不要です。
-
-      例：
-      const RELAY_URL = "https://my-relay.onrender.com";
-    */
+    // 設定済みの中継用Web Service
     const RELAY_URL = "https://rendermonitor.onrender.com";
 
     const POLL_INTERVAL_MS = 15000;
@@ -265,6 +221,13 @@
       }).format(value);
     }
 
+    function formatMinutes(minutes) {
+      const rounded = Math.round(minutes);
+      const hours = Math.floor(rounded / 60);
+      const rest = rounded % 60;
+      return `約 ${hours}時間 ${rest}分`;
+    }
+
     function addCell(row, text) {
       const td = document.createElement("td");
       td.textContent = text ?? "不明";
@@ -285,13 +248,11 @@
 
     function summarizeBandwidth(service) {
       if (service.bandwidth_status !== "ok") {
-        return {
-          status: "error",
-          totals: {}
-        };
+        return { status: "error", totals: {} };
       }
 
-      const totals = {};
+      // Mapを使い、API由来の単位を安全に集計
+      const totals = new Map();
       let count = 0;
 
       for (const series of service.bandwidth || []) {
@@ -305,91 +266,58 @@
             continue;
           }
 
-          totals[unit] = (totals[unit] || 0) + point.value;
+          totals.set(unit, (totals.get(unit) || 0) + point.value);
           count++;
         }
       }
 
-      if (count === 0) {
-        return {
-          status: "empty",
-          totals: {}
-        };
-      }
-
       return {
-        status: "ok",
+        status: count ? "ok" : "empty",
         totals
       };
     }
 
     function totalsText(totals) {
-      return Object.entries(totals)
-        .map(([unit, value]) => {
-          return `${formatNumber(value)} ${unit}`;
-        })
+      return Array.from(totals.entries())
+        .map(([unit, value]) => `${formatNumber(value)} ${unit}`)
         .join(" / ");
     }
 
-    /*
-      インスタンス数 × 取得間隔で計算する暫定値。
-      欠損や系列の重複がある場合、正確な時間にはならない。
-    */
-    function summarizeInstanceHours(service, resolution) {
+    function summarizeInstanceHours(service) {
       if (service.type !== "web_service") {
-        return {
-          status: "not_applicable",
-          hours: 0
-        };
+        return { status: "not_applicable", minutes: 0 };
       }
 
-      if (service.instance_count_status === "error") {
-        return {
-          status: "error",
-          hours: 0
-        };
+      const estimate = service.instance_hours_estimate;
+
+      // 新しいcollectorの実行前なら不明
+      if (!estimate) {
+        return { status: "empty", minutes: 0 };
       }
+
+      const minutes = estimate.minutes;
 
       if (
-        service.instance_count_status !== "ok" ||
-        !Number.isFinite(resolution) ||
-        resolution <= 0
+        typeof minutes !== "number" ||
+        !Number.isFinite(minutes) ||
+        minutes < 0
       ) {
-        return {
-          status: "empty",
-          hours: 0
-        };
+        return { status: "error", minutes: 0 };
       }
 
-      let pointCount = 0;
-      let hours = 0;
-
-      for (const series of service.instance_count || []) {
-        for (const point of series.values || []) {
-          if (
-            typeof point.value !== "number" ||
-            !Number.isFinite(point.value) ||
-            point.value < 0
-          ) {
-            continue;
-          }
-
-          hours += point.value * resolution / 3600;
-          pointCount++;
-        }
+      if (estimate.status === "ok") {
+        return { status: "ok", minutes };
       }
 
-      if (pointCount === 0) {
-        return {
-          status: "empty",
-          hours: 0
-        };
+      if (estimate.status === "partial") {
+        return { status: "partial", minutes };
       }
 
-      return {
-        status: "ok",
-        hours
-      };
+      if (estimate.status === "error") {
+        return { status: "error", minutes: 0 };
+      }
+
+      return { status: "empty", minutes: 0 };
     }
 
     function renderPoints(service) {
@@ -431,13 +359,11 @@
         }
       }
 
-      points.sort((a, b) => {
-        return String(b.timestamp).localeCompare(
-          String(a.timestamp)
-        );
-      });
+      points.sort((a, b) =>
+        String(b.timestamp).localeCompare(String(a.timestamp))
+      );
 
-      if (points.length === 0) {
+      if (!points.length) {
         message.textContent =
           "この期間のデータは返されませんでした。";
         return;
@@ -447,10 +373,7 @@
         const row = document.createElement("tr");
 
         addCell(row, formatDate(point.timestamp));
-        addCell(
-          row,
-          `${formatNumber(point.value)} ${point.unit}`
-        );
+        addCell(row, `${formatNumber(point.value)} ${point.unit}`);
 
         tbody.appendChild(row);
       }
@@ -458,7 +381,6 @@
 
     function updateSelectedPoints() {
       const select = document.getElementById("service-select");
-
       const selected = (currentData?.services || []).find(
         service => service.id === select.value
       );
@@ -470,11 +392,8 @@
       currentData = data;
 
       const services = data.services;
-      const resolution = Number(data.resolution_seconds);
-
       const tbody = document.getElementById("services");
       const select = document.getElementById("service-select");
-
       const previousSelection = select.value;
 
       tbody.replaceChildren();
@@ -490,21 +409,21 @@
         `${formatDate(data.period_start)} ～ ` +
         `${formatDate(data.period_end)}（日本時間）`;
 
-      const grandTotals = {};
+      const grandTotals = new Map();
 
       let bandwidthDataCount = 0;
       let bandwidthEmptyCount = 0;
       let bandwidthErrorCount = 0;
 
-      let totalInstanceHours = 0;
+      let totalMinutes = 0;
       let instanceDataCount = 0;
+      let instancePartialCount = 0;
       let instanceEmptyCount = 0;
       let instanceErrorCount = 0;
 
       for (const service of services) {
         const row = document.createElement("tr");
 
-        // 通信量
         const bandwidth = summarizeBandwidth(service);
         let bandwidthText;
 
@@ -520,21 +439,15 @@
           bandwidthDataCount++;
           bandwidthText = totalsText(bandwidth.totals);
 
-          for (
-            const [unit, value]
-            of Object.entries(bandwidth.totals)
-          ) {
-            grandTotals[unit] =
-              (grandTotals[unit] || 0) + value;
+          for (const [unit, value] of bandwidth.totals) {
+            grandTotals.set(
+              unit,
+              (grandTotals.get(unit) || 0) + value
+            );
           }
         }
 
-        // インスタンス時間
-        const instance = summarizeInstanceHours(
-          service,
-          resolution
-        );
-
+        const instance = summarizeInstanceHours(service);
         let instanceText;
 
         if (instance.status === "not_applicable") {
@@ -548,11 +461,18 @@
           instanceEmptyCount++;
           instanceText = "不明";
 
+        } else if (instance.status === "partial") {
+          instancePartialCount++;
+          totalMinutes += instance.minutes;
+
+          instanceText = instance.minutes > 0
+            ? `${formatMinutes(instance.minutes)}（一部）`
+            : "不明（一部取得失敗）";
+
         } else {
           instanceDataCount++;
-          totalInstanceHours += instance.hours;
-          instanceText =
-            `約 ${formatNumber(instance.hours)} 時間`;
+          totalMinutes += instance.minutes;
+          instanceText = formatMinutes(instance.minutes);
         }
 
         addCell(row, service.name);
@@ -569,11 +489,7 @@
         select.appendChild(option);
       }
 
-      if (
-        services.some(
-          service => service.id === previousSelection
-        )
-      ) {
+      if (services.some(service => service.id === previousSelection)) {
         select.value = previousSelection;
       }
 
@@ -592,20 +508,18 @@
         "合計はデータが返ったサービスのみです。";
 
       document.getElementById("instance-hours").textContent =
-        instanceDataCount > 0
-          ? `約 ${formatNumber(totalInstanceHours)} 時間`
+        instanceDataCount > 0 || totalMinutes > 0
+          ? formatMinutes(totalMinutes)
           : "不明";
 
-      document.getElementById(
-        "instance-hours-coverage"
-      ).textContent =
-        `Web Service：データあり ${instanceDataCount}件 / ` +
+      document.getElementById("instance-hours-coverage").textContent =
+        `データあり ${instanceDataCount}件 / ` +
+        `一部のみ ${instancePartialCount}件 / ` +
         `不明 ${instanceEmptyCount}件 / ` +
         `エラー ${instanceErrorCount}件。` +
-        "取得分のみの暫定値です。";
+        "取得できた観測点のみの推定値です。";
 
       document.getElementById("message").textContent = "";
-
       updateSelectedPoints();
     }
 
@@ -615,20 +529,14 @@
       });
 
       if (!response.ok) {
-        throw new Error(
-          `data.json: HTTP ${response.status}`
-        );
+        throw new Error(`data.json: HTTP ${response.status}`);
       }
 
       const data = await response.json();
 
-      if (
-        !data.generated_at ||
-        !Array.isArray(data.services)
-      ) {
+      if (!data.generated_at || !Array.isArray(data.services)) {
         throw new Error(
-          "data.jsonの形式が違います。" +
-          "Actionsを実行してください。"
+          "data.jsonの形式が違います。Actionsを実行してください。"
         );
       }
 
@@ -646,28 +554,21 @@
 
       const status = document.getElementById("update-status");
       const button = document.getElementById("update-button");
-
       button.disabled = true;
 
       try {
-        const previousTimestamp =
-          currentData?.generated_at || null;
+        const previousTimestamp = currentData?.generated_at || null;
 
         status.textContent =
-          "更新を依頼しています。" +
-          "中継サービスの起動に時間がかかる場合があります…";
+          "更新を依頼しています。中継サービスの起動に時間がかかる場合があります…";
 
-        const response = await fetch(
-          `${RELAY_URL}/trigger`,
-          {
-            method: "POST"
-          }
-        );
+        const response = await fetch(`${RELAY_URL}/trigger`, {
+          method: "POST"
+        });
 
         if (response.status === 429) {
           status.textContent =
-            "最近更新が依頼されています。" +
-            "新しいデータの反映を待ちます…";
+            "最近更新が依頼されています。新しいデータの反映を待ちます…";
 
         } else if (!response.ok) {
           let detail = "";
@@ -676,21 +577,17 @@
             const errorData = await response.json();
 
             if (errorData.github_status) {
-              detail =
-                `（GitHub: HTTP ${errorData.github_status}）`;
+              detail = `（GitHub: HTTP ${errorData.github_status}）`;
             }
           } catch (_) {
-            // 本文を読めない場合はHTTPステータスのみ表示
+            // 本文が読めない場合はHTTPステータスのみ表示
           }
 
-          throw new Error(
-            `更新依頼: HTTP ${response.status}${detail}`
-          );
+          throw new Error(`更新依頼: HTTP ${response.status}${detail}`);
 
         } else {
           status.textContent =
-            "更新を依頼しました。" +
-            "Actionsとデプロイの完了を待っています…";
+            "更新を依頼しました。Actionsとデプロイの完了を待っています…";
         }
 
         for (let i = 0; i < POLL_COUNT; i++) {
@@ -699,23 +596,15 @@
           try {
             const latest = await fetchData();
 
-            if (
-              latest.generated_at !== previousTimestamp
-            ) {
+            if (latest.generated_at !== previousTimestamp) {
               renderData(latest);
-
               status.textContent =
-                "新しいデータを表示しました：" +
-                formatDate(latest.generated_at);
-
+                `新しいデータを表示しました：${formatDate(latest.generated_at)}`;
               return;
             }
 
           } catch (error) {
-            console.warn(
-              "更新確認に失敗:",
-              error.message
-            );
+            console.warn("更新確認に失敗:", error.message);
           }
         }
 
@@ -734,19 +623,16 @@
     }
 
     async function start() {
-      const message = document.getElementById("message");
-
       try {
         const data = await fetchData();
         renderData(data);
 
       } catch (error) {
-        message.textContent =
-          "保存済みデータを読み込めませんでした：" +
-          error.message;
+        document.getElementById("message").textContent =
+          `保存済みデータを読み込めませんでした：${error.message}`;
       }
 
-      // サイトを開いたらActionsの実行を依頼する
+      // ページを開いたら更新を依頼
       requestUpdate();
     }
 
