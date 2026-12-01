@@ -82,6 +82,95 @@
           "suspended": "not_suspended"
         }
       ]
+    },
+    {
+      "timestamp": "2026-12-01T04:54:48.185917+00:00",
+      "services": [
+        {
+          "id": "srv-dals9u2d0e5s738feuvg",
+          "name": "3D-test",
+          "type": "static_site",
+          "suspended": "suspended"
+        },
+        {
+          "id": "srv-daqjam0473hc738cbph0",
+          "name": "Ijiru",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-db33auu0tbcc738inii0",
+          "name": "Info-Center",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-d8pqgasvikkc739t1vsg",
+          "name": "KNJ48 proxy",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-db4qaq7lot8c73ckn130",
+          "name": "KNJ48-Iframetester",
+          "type": "static_site",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-d8qistn7f7vs73ea40hg",
+          "name": "KNJ48-s-proxy",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-db5h5nid0e5s73ff34dg",
+          "name": "Program-practice",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-daibfth5efls73crkad0",
+          "name": "Renderproxy-pre1",
+          "type": "web_service",
+          "suspended": "suspended"
+        },
+        {
+          "id": "srv-daj231m7bikc73afhrpg",
+          "name": "Renderproxy-pre2",
+          "type": "web_service",
+          "suspended": "suspended"
+        },
+        {
+          "id": "srv-d9ctqa9kh4rs73cbv810",
+          "name": "knj48-ver-chatsystem",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-dc75474ipgvc73fbpapg",
+          "name": "render-monitor",
+          "type": "static_site",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-davmvs0u01pc73fd6ung",
+          "name": "rendercaster",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-dc57cgc9v7es739flccg",
+          "name": "renderproxy-pre3",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        },
+        {
+          "id": "srv-dbcanjqfngtc739jh440",
+          "name": "science-game-auth",
+          "type": "web_service",
+          "suspended": "not_suspended"
+        }
+      ]
     }
   ]
 }
