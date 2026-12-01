@@ -97,6 +97,7 @@ jobs:
                           continue
 
                       total_points += len(values)
+                      print(f"  labels: {series.get('labels', [])}")
                       print(
                           f"  系列{index}: "
                           f"単位={series.get('unit', '不明')}, "
