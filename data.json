@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-01T11:52:51Z",
+  "generated_at": "2026-12-01T12:01:57Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-01T11:52:51Z",
+  "period_end": "2026-12-01T12:01:57Z",
   "period_timezone": "Asia/Tokyo",
   "resolution_seconds": 3600,
   "services": [
@@ -303,7 +303,7 @@
             },
             {
               "timestamp": "2026-12-01T11:00:00Z",
-              "value": 0.50423145
+              "value": 0.51114845
             }
           ]
         }
@@ -379,7 +379,7 @@
             },
             {
               "timestamp": "2026-12-01T11:00:00Z",
-              "value": 0.033337593
+              "value": 0.06265259
             }
           ]
         }
@@ -471,7 +471,7 @@
             },
             {
               "timestamp": "2026-12-01T11:00:00Z",
-              "value": 0.0020580292
+              "value": 0.002963066
             }
           ]
         }
