@@ -114,7 +114,6 @@
       cursor: pointer;
     }
 
-    /* 今日のサービス別観測タイムライン */
     .timeline-scroll {
       overflow-x: auto;
     }
@@ -138,8 +137,22 @@
     }
 
     .timeline-hours {
-      display: flex;
-      justify-content: space-between;
+      position: relative;
+      height: 1.5em;
+    }
+
+    .timeline-hours span {
+      position: absolute;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+
+    .timeline-hours span:first-child {
+      transform: none;
+    }
+
+    .timeline-hours span:last-child {
+      transform: translateX(-100%);
     }
 
     .timeline-row {
@@ -157,13 +170,7 @@
       height: 24px;
       overflow: hidden;
       border-radius: 4px;
-      background-color: #e5e7eb;
-      background-image: linear-gradient(
-        to right,
-        transparent calc(100% - 1px),
-        #9ca3af calc(100% - 1px)
-      );
-      background-size: 25% 100%;
+      background: #e5e7eb;
     }
 
     .timeline-segment {
@@ -259,10 +266,9 @@
       <h2>今日のサービス別観測状況</h2>
 
       <p class="muted">
-        日本時間の0:00〜24:00。
-        同じサービスのいずれかのインスタンスでメモリが観測された分を、
-        青色で表示します。灰色は観測データがない時間で、
-        スリープとは限りません。
+        日本時間の0:00から最終取得時刻までを表示します。
+        同じサービスのいずれかのインスタンスでメモリが観測された分を青色で表示します。
+        灰色は観測データがない時間で、スリープとは限りません。
       </p>
 
       <p id="timeline-date" class="muted"></p>
@@ -272,14 +278,7 @@
         <div class="timeline-inner">
           <div class="timeline-axis">
             <div>サービス</div>
-
-            <div class="timeline-hours">
-              <span>0:00</span>
-              <span>6:00</span>
-              <span>12:00</span>
-              <span>18:00</span>
-              <span>24:00</span>
-            </div>
+            <div class="timeline-hours" id="timeline-hours"></div>
           </div>
 
           <div id="timeline-rows"></div>
@@ -514,11 +513,13 @@
 
     function renderTodayTimeline(data) {
       const rows = document.getElementById("timeline-rows");
+      const hours = document.getElementById("timeline-hours");
       const dateLabel = document.getElementById("timeline-date");
       const coverage = document.getElementById("timeline-coverage");
       const message = document.getElementById("timeline-message");
 
       rows.replaceChildren();
+      hours.replaceChildren();
       dateLabel.textContent = "";
       coverage.textContent = "";
       message.textContent = "";
@@ -530,7 +531,7 @@
         return;
       }
 
-      // 取得終了日時を基準に、日本時間の0時を求める
+      // 最終取得時刻の日付を日本時間で求める
       const jstOffsetMs = 9 * 60 * 60 * 1000;
       const shifted = new Date(end.getTime() + jstOffsetMs);
 
@@ -541,7 +542,8 @@
           shifted.getUTCDate()
         ) - jstOffsetMs;
 
-      const todayEndMs = todayStartMs + 24 * 60 * 60 * 1000;
+      const endMs = end.getTime();
+      const elapsedMs = endMs - todayStartMs;
 
       const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
         timeZone: "Asia/Tokyo",
@@ -550,13 +552,24 @@
         day: "numeric"
       });
 
-      dateLabel.textContent =
-        `対象日：${dateFormatter.format(end)}（日本時間・最終取得日時基準）`;
+      const timeFormatter = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23"
+      });
 
-      let webServiceCount = 0;
-      let servicesWithData = 0;
-      let servicesWithoutData = 0;
-      let servicesWithIssues = 0;
+      dateLabel.textContent =
+        `対象：${dateFormatter.format(end)} 0:00〜` +
+        `${timeFormatter.format(end)}（日本時間・最終取得時刻）`;
+
+      // ちょうど0時の場合はまだ表示できる時間範囲がない
+      if (elapsedMs <= 0) {
+        message.textContent =
+          "日付が変わった直後です。次の取得後に表示します。";
+        return;
+      }
 
       function formatTime(totalMinutes) {
         const hour = Math.floor(totalMinutes / 60);
@@ -567,6 +580,38 @@
           `${String(minute).padStart(2, "0")}`
         );
       }
+
+      // 目盛りは0時、6時、12時、18時、最終取得時刻。
+      // 終点と近すぎる目盛りは重ならないよう省く。
+      const axisPoints = [{ position: 0, label: "0:00" }];
+
+      for (const hour of [6, 12, 18]) {
+        const position = (hour * 60 * 60 * 1000) / elapsedMs;
+
+        if (position > 0 && position < 0.9) {
+          axisPoints.push({
+            position,
+            label: `${hour}:00`
+          });
+        }
+      }
+
+      axisPoints.push({
+        position: 1,
+        label: timeFormatter.format(end).slice(0, 5)
+      });
+
+      for (const point of axisPoints) {
+        const label = document.createElement("span");
+        label.style.left = `${point.position * 100}%`;
+        label.textContent = point.label;
+        hours.appendChild(label);
+      }
+
+      let webServiceCount = 0;
+      let servicesWithData = 0;
+      let servicesWithoutData = 0;
+      let servicesWithIssues = 0;
 
       for (const service of data.services || []) {
         if (service.type !== "web_service") continue;
@@ -583,8 +628,7 @@
           servicesWithIssues++;
         }
 
-        // 同じサービス内の全インスタンスの観測分をまとめる。
-        // 同じ分に複数インスタンスの観測があっても、棒では1分として表示する。
+        // サービス内の全インスタンスの観測を1本にまとめる
         const minuteSet = new Set();
 
         if (Array.isArray(observations)) {
@@ -597,8 +641,7 @@
               if (
                 Number.isFinite(timestamp) &&
                 timestamp >= todayStartMs &&
-                timestamp < todayEndMs &&
-                timestamp < end.getTime()
+                timestamp < endMs
               ) {
                 minuteSet.add(
                   Math.floor((timestamp - todayStartMs) / 60000)
@@ -616,8 +659,6 @@
           servicesWithoutData++;
         }
 
-        // Web Serviceごとに1行表示する。
-        // 観測がないサービスも、灰色の棒として表示する。
         const row = document.createElement("div");
         row.className = "timeline-row";
 
@@ -646,15 +687,27 @@
           const segment = document.createElement("div");
           segment.className = "timeline-segment";
 
+          const startMs = startMinute * 60000;
+
+          // 最終取得時刻を超える部分は表示しない
+          const segmentEndMs = Math.min(
+            endMinute * 60000,
+            elapsedMs
+          );
+
           segment.style.left =
-            `${startMinute / 1440 * 100}%`;
+            `${startMs / elapsedMs * 100}%`;
 
           segment.style.width =
-            `${(endMinute - startMinute) / 1440 * 100}%`;
+            `${(segmentEndMs - startMs) / elapsedMs * 100}%`;
+
+          const endLabel =
+            endMinute * 60000 > elapsedMs
+              ? timeFormatter.format(end)
+              : formatTime(endMinute);
 
           segment.title =
-            `${formatTime(startMinute)}〜` +
-            `${formatTime(endMinute)}：観測あり`;
+            `${formatTime(startMinute)}〜${endLabel}：観測あり`;
 
           track.appendChild(segment);
         }
@@ -663,7 +716,6 @@
           let segmentStart = minutes[0];
           let previous = minutes[0];
 
-          // 連続した観測分をまとめて描画する
           for (let i = 1; i < minutes.length; i++) {
             const minute = minutes[i];
 
