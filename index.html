@@ -4,29 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Render Monitor</title>
+
   <style>
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
       background: #f3f4f6;
       color: #1f2937;
       font-family: system-ui, sans-serif;
+      line-height: 1.6;
     }
 
     main {
-      max-width: 1000px;
+      max-width: 1100px;
       margin: auto;
       padding: 24px 16px;
     }
 
-    h1 { margin-bottom: 4px; }
+    h1 { margin-bottom: 0; }
+
+    h2 {
+      font-size: 1.2rem;
+      margin-top: 0;
+    }
 
     .muted { color: #6b7280; }
 
+    .notice {
+      padding: 14px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+    }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
-      margin: 24px 0;
+      margin: 20px 0;
     }
 
     .card, .panel {
@@ -36,13 +52,14 @@
       box-shadow: 0 1px 4px #00000012;
     }
 
+    .panel { margin-bottom: 18px; }
+
     .value {
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: bold;
       margin-top: 8px;
+      overflow-wrap: anywhere;
     }
-
-    .panel { margin-bottom: 18px; }
 
     .table-wrap { overflow-x: auto; }
 
@@ -55,28 +72,31 @@
     th, td {
       padding: 10px;
       border-bottom: 1px solid #e5e7eb;
+      vertical-align: top;
+    }
+
+    th {
+      color: #6b7280;
       white-space: nowrap;
     }
 
-    th { color: #6b7280; }
-
-    .notice {
-      background: #fffbeb;
-      padding: 14px;
-      border-radius: 8px;
-      line-height: 1.7;
+    select {
+      max-width: 100%;
+      padding: 8px;
+      font-size: 1rem;
     }
   </style>
 </head>
+
 <body>
   <main>
     <h1>Render Monitor</h1>
-    <p class="muted">Renderサービスの記録・過去30日間</p>
+    <p class="muted">サービス一覧と過去30日間の通信量</p>
 
     <div class="notice">
-      この版ではサービス一覧を定期記録します。
-      スリープ状態・起動履歴・稼働時間・通信量は、取得方法が未確認のため表示できません。
-      Static SiteにはWeb Serviceのようなスリープ時間はありません。
+      通信量はRender APIの1時間ごとの値を合計しています。
+      APIの単位はそのまま表示しており、Billing画面の値との一致は未確認です。<br>
+      スリープ状態・起動履歴・稼働時間は、取得方法が未確認のため表示できません。
     </div>
 
     <div class="grid">
@@ -84,14 +104,17 @@
         <div class="muted">サービス数</div>
         <div class="value" id="service-count">-</div>
       </div>
+
+      <div class="card">
+        <div class="muted">取得できた通信量の合計</div>
+        <div class="value" id="total-bandwidth">-</div>
+      </div>
+
       <div class="card">
         <div class="muted">合計稼働時間</div>
-        <div class="value">未対応</div>
+        <div class="value">不明</div>
       </div>
-      <div class="card">
-        <div class="muted">合計通信量</div>
-        <div class="value">未対応</div>
-      </div>
+
       <div class="card">
         <div class="muted">最終取得</div>
         <div class="value" id="last-update">-</div>
@@ -99,11 +122,18 @@
     </div>
 
     <section class="panel">
+      <h2>対象期間</h2>
+      <p id="period" class="muted">読み込み中…</p>
+      <p id="coverage" class="muted"></p>
+    </section>
+
+    <section class="panel">
       <h2>サービス一覧</h2>
       <p class="muted">
-        「停止設定」はRender APIのsuspended値です。
-        スリープ中かどうかを示すものではありません。
+        停止設定はスリープ状態とは別です。
+        「データなし」は通信量が必ず0という意味ではありません。
       </p>
+
       <div class="table-wrap">
         <table>
           <thead>
@@ -111,21 +141,41 @@
               <th>名前</th>
               <th>種類</th>
               <th>停止設定</th>
-              <th>起動・スリープ状態</th>
+              <th>通信量</th>
+              <th>起動・スリープ</th>
             </tr>
           </thead>
           <tbody id="services"></tbody>
         </table>
       </div>
+
       <p id="empty" class="muted" hidden>サービスがありません。</p>
     </section>
 
     <section class="panel">
-      <h2>収集履歴</h2>
+      <h2>時間ごとの通信量</h2>
+
+      <label for="service-select">サービス：</label>
+      <select id="service-select"></select>
+
       <p class="muted">
-        サービス一覧を取得した履歴です。起動・スリープの履歴ではありません。
+        日時はブラウザのタイムゾーンで表示します。
+        APIから返らなかった時間帯は表示していません。
       </p>
-      <ul id="history"></ul>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>時刻</th>
+              <th>通信量</th>
+            </tr>
+          </thead>
+          <tbody id="points"></tbody>
+        </table>
+      </div>
+
+      <p id="points-message" class="muted"></p>
     </section>
 
     <p id="message" class="muted"></p>
@@ -134,13 +184,113 @@
   <script>
     function formatDate(value) {
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? value : date.toLocaleString("ja-JP");
+      return Number.isNaN(date.getTime())
+        ? String(value ?? "不明")
+        : date.toLocaleString("ja-JP");
     }
 
-    function cell(row, text) {
+    function formatNumber(value) {
+      return new Intl.NumberFormat("ja-JP", {
+        maximumFractionDigits: 4
+      }).format(value);
+    }
+
+    function addCell(row, text) {
       const td = document.createElement("td");
       td.textContent = text ?? "不明";
       row.appendChild(td);
+    }
+
+    function serviceType(type) {
+      if (type === "static_site") return "Static Site";
+      if (type === "web_service") return "Web Service";
+      return type || "不明";
+    }
+
+    function suspendedText(value) {
+      if (value === "suspended") return "停止設定あり";
+      if (value === "not_suspended") return "停止設定なし";
+      return value || "不明";
+    }
+
+    // 同じ単位の系列だけを合計する。
+    function summarize(service) {
+      if (service.bandwidth_status !== "ok") {
+        return { status: "error", totals: {} };
+      }
+
+      const totals = {};
+      let count = 0;
+
+      for (const series of service.bandwidth || []) {
+        const unit = series.unit || "単位不明";
+
+        for (const point of series.values || []) {
+          if (typeof point.value !== "number") continue;
+          totals[unit] = (totals[unit] || 0) + point.value;
+          count++;
+        }
+      }
+
+      if (count === 0) {
+        return { status: "empty", totals: {} };
+      }
+
+      return { status: "ok", totals };
+    }
+
+    function totalsText(totals) {
+      return Object.entries(totals)
+        .map(([unit, value]) => `${formatNumber(value)} ${unit}`)
+        .join(" / ");
+    }
+
+    function renderPoints(service) {
+      const tbody = document.getElementById("points");
+      const message = document.getElementById("points-message");
+
+      tbody.replaceChildren();
+      message.textContent = "";
+
+      if (!service) {
+        message.textContent = "サービスがありません。";
+        return;
+      }
+
+      if (service.bandwidth_status !== "ok") {
+        message.textContent = "このサービスの通信量を取得できませんでした。";
+        return;
+      }
+
+      const points = [];
+
+      for (const series of service.bandwidth || []) {
+        const unit = series.unit || "単位不明";
+
+        for (const point of series.values || []) {
+          points.push({
+            timestamp: point.timestamp,
+            value: point.value,
+            unit
+          });
+        }
+      }
+
+      points.sort((a, b) =>
+        String(b.timestamp).localeCompare(String(a.timestamp))
+      );
+
+      if (points.length === 0) {
+        message.textContent = "この期間のデータは返されませんでした。";
+        return;
+      }
+
+      for (const point of points) {
+        const row = document.createElement("tr");
+        addCell(row, formatDate(point.timestamp));
+        addCell(row, `${formatNumber(point.value)} ${point.unit}`);
+        tbody.appendChild(row);
+      }
     }
 
     async function load() {
@@ -151,44 +301,94 @@
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();
-        const snapshots = data.snapshots || [];
 
-        if (snapshots.length === 0) {
+        if (!data.generated_at || !Array.isArray(data.services)) {
           message.textContent =
-            "まだ記録がありません。GitHub Actionsを実行してください。";
+            "新しい形式のデータがまだありません。GitHub Actionsを実行してください。";
           return;
         }
 
-        const latest = snapshots[snapshots.length - 1];
-        const services = latest.services || [];
+        const services = data.services;
 
         document.getElementById("service-count").textContent =
           `${services.length} 件`;
         document.getElementById("last-update").textContent =
-          formatDate(latest.timestamp);
+          formatDate(data.generated_at);
+        document.getElementById("period").textContent =
+          `${formatDate(data.period_start)} ～ ${formatDate(data.period_end)}`;
 
         const tbody = document.getElementById("services");
+        const select = document.getElementById("service-select");
+
+        tbody.replaceChildren();
+        select.replaceChildren();
+
+        const grandTotals = {};
+        let errorCount = 0;
+        let emptyCount = 0;
+        let dataCount = 0;
+
         for (const service of services) {
+          const summary = summarize(service);
           const row = document.createElement("tr");
-          cell(row, service.name);
-          cell(row, service.type);
-          cell(row, service.suspended);
-          cell(row, "取得不可・未対応");
+
+          let bandwidthText;
+
+          if (summary.status === "error") {
+            errorCount++;
+            bandwidthText = "取得エラー";
+          } else if (summary.status === "empty") {
+            emptyCount++;
+            bandwidthText = "データなし";
+          } else {
+            dataCount++;
+            bandwidthText = totalsText(summary.totals);
+
+            for (const [unit, value] of Object.entries(summary.totals)) {
+              grandTotals[unit] = (grandTotals[unit] || 0) + value;
+            }
+          }
+
+          addCell(row, service.name);
+          addCell(row, serviceType(service.type));
+          addCell(row, suspendedText(service.suspended));
+          addCell(row, bandwidthText);
+          addCell(
+            row,
+            service.type === "static_site" ? "対象外" : "不明"
+          );
+
           tbody.appendChild(row);
+
+          const option = document.createElement("option");
+          option.value = service.id;
+          option.textContent = service.name;
+          select.appendChild(option);
         }
 
         document.getElementById("empty").hidden = services.length !== 0;
+        document.getElementById("total-bandwidth").textContent =
+          dataCount > 0 ? totalsText(grandTotals) : "データなし";
 
-        const history = document.getElementById("history");
-        for (const snapshot of snapshots.slice(-30).reverse()) {
-          const item = document.createElement("li");
-          item.textContent =
-            `${formatDate(snapshot.timestamp)}：` +
-            `${(snapshot.services || []).length} 件`;
-          history.appendChild(item);
+        document.getElementById("coverage").textContent =
+          `データあり：${dataCount}件 / ` +
+          `データなし：${emptyCount}件 / ` +
+          `取得エラー：${errorCount}件。` +
+          "合計はデータが返ったサービスのみを対象にしています。";
+
+        function updatePoints() {
+          const selected = services.find(
+            service => service.id === select.value
+          );
+          renderPoints(selected);
         }
+
+        select.addEventListener("change", updatePoints);
+        updatePoints();
+
       } catch (error) {
-        message.textContent = `データを読み込めませんでした: ${error.message}`;
+        message.textContent =
+          `データを読み込めませんでした: ${error.message}`;
       }
     }
 
