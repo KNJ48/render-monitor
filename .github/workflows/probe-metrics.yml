@@ -34,7 +34,7 @@ jobs:
 
           # まずは過去7日を1時間単位で調べる
           end = datetime.now(timezone.utc)
-          start = end - timedelta(days=7)
+          start = end - timedelta(days=1)
 
           def iso(dt):
               return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -52,7 +52,7 @@ jobs:
               "resource": service_id,
               "startTime": iso(start),
               "endTime": iso(end),
-              "resolutionSeconds": 3600,
+              "resolutionSeconds": 60,
           })
 
           print(f"対象期間: {iso(start)} ～ {iso(end)}")
