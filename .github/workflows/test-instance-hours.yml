@@ -1,0 +1,275 @@
+name: Test estimated instance hours
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Estimate instance hours from memory metrics
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from datetime import datetime, timedelta, timezone
+
+          API_BASE = "https://api.render.com/v1"
+          API_KEY = os.environ["RENDER_API_KEY"]
+          JST = timezone(timedelta(hours=9))
+
+          def iso(dt):
+              return dt.astimezone(timezone.utc).strftime(
+                  "%Y-%m-%dT%H:%M:%SZ"
+              )
+
+          def parse_time(value):
+              dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+              if dt.tzinfo is None:
+                  raise ValueError("タイムゾーンのない時刻")
+              return dt.astimezone(timezone.utc)
+
+          def api_get(path, params):
+              query = urllib.parse.urlencode(params, doseq=True)
+              url = f"{API_BASE}{path}?{query}"
+
+              request = urllib.request.Request(
+                  url,
+                  headers={
+                      "Authorization": f"Bearer {API_KEY}",
+                      "Accept": "application/json",
+                  },
+              )
+
+              # レート制限や一時的なサーバーエラーを少し待って再試行
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(request, timeout=60) as response:
+                          return json.load(response)
+
+                  except urllib.error.HTTPError as error:
+                      if error.code in (429, 500, 502, 503, 504) and attempt < 2:
+                          error.close()
+                          time.sleep(5 * (attempt + 1))
+                          continue
+
+                      code = error.code
+                      error.close()
+                      raise RuntimeError(f"HTTP {code}") from None
+
+          def fetch_services():
+              services = []
+              cursor = None
+              seen_cursors = set()
+
+              while True:
+                  params = {"limit": 100}
+                  if cursor:
+                      params["cursor"] = cursor
+
+                  items = api_get("/services", params)
+
+                  if not isinstance(items, list):
+                      raise ValueError("サービス一覧が配列ではありません")
+
+                  for item in items:
+                      service = item.get("service", {})
+                      if service.get("type") == "web_service" and service.get("id"):
+                          services.append({
+                              "id": service["id"],
+                              "name": service.get("name") or service["id"],
+                          })
+
+                  if len(items) < 100:
+                      break
+
+                  next_cursor = items[-1].get("cursor")
+                  if not next_cursor or next_cursor in seen_cursors:
+                      raise ValueError("サービス一覧のページネーションに失敗")
+
+                  seen_cursors.add(next_cursor)
+                  cursor = next_cursor
+
+              return sorted(services, key=lambda s: s["name"].lower())
+
+          def fetch_memory(service_id, start, end):
+              result = api_get(
+                  "/metrics/memory",
+                  {
+                      "resource": service_id,
+                      "startTime": iso(start),
+                      "endTime": iso(end),
+                      "resolutionSeconds": 60,
+                  },
+              )
+
+              if not isinstance(result, list):
+                  raise ValueError("メモリメトリクスが配列ではありません")
+
+              return result
+
+          def estimate_service(service, start, end):
+              # 同一インスタンス・同一分の重複を除く
+              observed = set()
+              skipped_series = 0
+              errors = 0
+
+              chunk_start = start
+
+              while chunk_start < end:
+                  chunk_end = min(chunk_start + timedelta(days=1), end)
+
+                  try:
+                      series_list = fetch_memory(
+                          service["id"], chunk_start, chunk_end
+                      )
+
+                      for series in series_list:
+                          if not isinstance(series, dict):
+                              skipped_series += 1
+                              continue
+
+                          labels = series.get("labels", [])
+                          values = series.get("values")
+
+                          if not isinstance(labels, list) or not isinstance(values, list):
+                              skipped_series += 1
+                              continue
+
+                          instance = next(
+                              (
+                                  label.get("value")
+                                  for label in labels
+                                  if isinstance(label, dict)
+                                  and label.get("field") == "instance"
+                                  and label.get("value")
+                              ),
+                              None,
+                          )
+
+                          if not instance:
+                              skipped_series += 1
+                              continue
+
+                          for point in values:
+                              if not isinstance(point, dict):
+                                  continue
+
+                              value = point.get("value")
+                              timestamp = point.get("timestamp")
+
+                              if (
+                                  isinstance(value, bool)
+                                  or not isinstance(value, (int, float))
+                                  or not isinstance(timestamp, str)
+                              ):
+                                  continue
+
+                              try:
+                                  dt = parse_time(timestamp)
+                              except ValueError:
+                                  continue
+
+                              # 分割境界の重複や、対象期間外の点を除く
+                              if not (start <= dt < end):
+                                  continue
+
+                              minute = dt.replace(second=0, microsecond=0)
+                              observed.add((instance, minute))
+
+                  except Exception as error:
+                      errors += 1
+                      print(
+                          f"  取得失敗 {iso(chunk_start)} ～ "
+                          f"{iso(chunk_end)}: {type(error).__name__}: {error}"
+                      )
+
+                  chunk_start = chunk_end
+
+              return observed, skipped_series, errors
+
+          def main():
+              end = datetime.now(timezone.utc)
+
+              # 日本時間の今月1日 00:00
+              start = end.astimezone(JST).replace(
+                  day=1,
+                  hour=0,
+                  minute=0,
+                  second=0,
+                  microsecond=0,
+              ).astimezone(timezone.utc)
+
+              print("対象: 日本時間の今月1日から現在まで")
+              print(f"開始: {start.astimezone(JST):%Y-%m-%d %H:%M:%S} JST")
+              print(f"終了: {end.astimezone(JST):%Y-%m-%d %H:%M:%S} JST")
+              print("計算: メモリの観測1点を1インスタンス分と仮定")
+              print()
+
+              services = fetch_services()
+              print(f"Web Service: {len(services)}件")
+              print()
+
+              total_minutes = 0
+              data_services = 0
+              empty_services = 0
+              error_services = 0
+
+              for service in services:
+                  print(f"--- {service['name']} ---")
+
+                  observed, skipped, errors = estimate_service(
+                      service, start, end
+                  )
+
+                  minutes = len(observed)
+                  instances = len({instance for instance, _ in observed})
+                  total_minutes += minutes
+
+                  if errors or skipped:
+                      error_services += 1
+                      print("状態: 一部取得失敗または集計対象外あり")
+                  elif minutes == 0:
+                      empty_services += 1
+                      print("状態: データなし（0時間とは限りません）")
+                  else:
+                      data_services += 1
+                      print("状態: データあり")
+
+                  print(f"インスタンス数: {instances}")
+                  print(f"観測されたインスタンス・分: {minutes}")
+                  print(f"仮の時間: {minutes / 60:.2f} 時間")
+                  if errors:
+                      print(f"取得失敗の期間: {errors}件")
+                  if skipped:
+                      print(f"形式不明などで除外した系列: {skipped}件")
+                  print()
+
+              print("========== 結果 ==========")
+              print(
+                  f"観測分の合計: {total_minutes} 分 "
+                  f"＝ 約 {total_minutes / 60:.2f} 時間"
+              )
+              print(f"データあり: {data_services}サービス")
+              print(f"データなし: {empty_services}サービス")
+              print(f"一部失敗・除外あり: {error_services}サービス")
+              print()
+              print("注意: 1点=1分と仮定した実験値です。")
+              print("欠損・集計遅延・起動停止前後などにより実際の時間とは異なります。")
+              print("データがないサービスは0時間と確定していません。")
+              print("Billingの集計期間や計上ルールとも一致するとは限りません。")
+
+          if __name__ == "__main__":
+              main()
+          PY
