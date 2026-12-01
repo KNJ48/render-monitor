@@ -15,7 +15,9 @@ JST = timezone(timedelta(hours=9))
 
 
 def iso_utc(value):
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return value.astimezone(timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
 
 
 def api_get(path, params, api_key):
@@ -93,7 +95,10 @@ def fetch_services(api_key):
         seen_cursors.add(next_cursor)
         cursor = next_cursor
 
-    return sorted(services, key=lambda service: service["name"].lower())
+    return sorted(
+        services,
+        key=lambda service: service["name"].lower(),
+    )
 
 
 def fetch_metric(metric, service_id, start, end, resolution, api_key):
@@ -116,15 +121,18 @@ def fetch_metric(metric, service_id, start, end, resolution, api_key):
             raise ValueError(f"{metric} の系列が不正です")
 
         if not isinstance(series.get("values"), list):
-            raise ValueError(f"{metric} の values が配列ではありません")
+            raise ValueError(
+                f"{metric} の values が配列ではありません"
+            )
 
     return result
 
 
 def estimate_instance_minutes(service_id, start, end, api_key):
     """
-    メモリの観測点を、インスタンスIDと時刻の分で重複除去する。
+    メモリの観測点を、インスタンスIDと分で重複除去する。
     1点＝1インスタンス分と仮定した推定値。
+    今日の観測点はタイムライン用にも保存する。
     """
     observed = set()
     failed_chunks = 0
@@ -201,7 +209,6 @@ def estimate_instance_minutes(service_id, start, end, api_key):
                         skipped_points += 1
                         continue
 
-                    # 月の境界や分割取得での重複を除く
                     if not (start <= dt < end):
                         continue
 
@@ -210,6 +217,7 @@ def estimate_instance_minutes(service_id, start, end, api_key):
 
         except Exception as error:
             failed_chunks += 1
+
             print(
                 f"メモリ取得失敗: {service_id} "
                 f"{iso_utc(chunk_start)} ～ {iso_utc(chunk_end)} "
@@ -226,6 +234,30 @@ def estimate_instance_minutes(service_id, start, end, api_key):
     else:
         status = "empty"
 
+    # 取得終了時刻の日付を「今日」とする
+    today_start = end.astimezone(JST).replace(
+        hour=0,
+        minute=0,
+        second=0,
+        microsecond=0,
+    ).astimezone(timezone.utc)
+
+    today_instances = {}
+
+    for instance_id, minute in observed:
+        if today_start <= minute < end:
+            today_instances.setdefault(instance_id, []).append(
+                iso_utc(minute)
+            )
+
+    today_observations = [
+        {
+            "instance_id": instance_id,
+            "minutes": sorted(minutes),
+        }
+        for instance_id, minutes in sorted(today_instances.items())
+    ]
+
     return {
         "status": status,
         "minutes": len(observed),
@@ -235,6 +267,7 @@ def estimate_instance_minutes(service_id, start, end, api_key):
         "failed_chunks": failed_chunks,
         "skipped_series": skipped_series,
         "skipped_points": skipped_points,
+        "today_observations": today_observations,
     }
 
 
@@ -273,6 +306,7 @@ def main():
                 "status": "not_applicable",
                 "minutes": 0,
                 "instance_count": 0,
+                "today_observations": [],
             },
         }
 
@@ -318,6 +352,7 @@ def main():
                     "status": "error",
                     "minutes": 0,
                     "instance_count": 0,
+                    "today_observations": [],
                 }
 
         results.append(result)
@@ -332,12 +367,13 @@ def main():
         "services": results,
     }
 
-    # 一時ファイルを経由して保存
     temporary_file = DATA_FILE.with_suffix(".json.tmp")
+
     temporary_file.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
     temporary_file.replace(DATA_FILE)
 
     bandwidth_errors = sum(
@@ -346,7 +382,8 @@ def main():
     )
 
     estimate_issues = sum(
-        service["instance_hours_estimate"]["status"] in ("partial", "error")
+        service["instance_hours_estimate"]["status"]
+        in ("partial", "error")
         for service in results
     )
 
@@ -358,6 +395,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+
     except Exception as error:
         print(
             f"収集失敗: {type(error).__name__}: {error}",
