@@ -13,13 +13,12 @@ from pathlib import Path
 
 API_BASE = "https://api.render.com/v1"
 DATA_FILE = Path("data.json")
+UTC = timezone.utc
 JST = timezone(timedelta(hours=9))
 
 
 def iso_utc(value):
-    return value.astimezone(timezone.utc).strftime(
-        "%Y-%m-%dT%H:%M:%SZ"
-    )
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def api_get(path, params, api_key):
@@ -49,7 +48,7 @@ def api_get(path, params, api_key):
 
             raise RuntimeError(f"Render API HTTP {code}") from None
 
-        except urllib.error.URLError:
+        except (urllib.error.URLError, TimeoutError):
             if attempt < 2:
                 time.sleep(5 * (attempt + 1))
                 continue
@@ -74,9 +73,12 @@ def fetch_services(api_key):
             raise ValueError("サービス一覧が配列ではありません")
 
         for item in items:
+            if not isinstance(item, dict):
+                continue
+
             service = item.get("service", {})
 
-            if not service.get("id"):
+            if not isinstance(service, dict) or not service.get("id"):
                 continue
 
             services.append({
@@ -123,31 +125,27 @@ def fetch_metric(metric, service_id, start, end, resolution, api_key):
             raise ValueError(f"{metric} の系列が不正です")
 
         if not isinstance(series.get("values"), list):
-            raise ValueError(
-                f"{metric} の values が配列ではありません"
-            )
+            raise ValueError(f"{metric} の values が配列ではありません")
 
     return result
 
 
 def estimate_instance_minutes(service_id, month_start, end, api_key):
     """
-    今月の推定稼働時間と、過去24時間のタイムラインを収集する。
+    今月の推定稼働時間と、過去24時間の観測データを取得する。
 
-    今月の推定稼働時間：
-      インスタンスIDと分で重複除去し、1点＝1インスタンス分。
+    今月の稼働時間：
+      インスタンスIDと分で重複を除き、
+      1観測点＝1インスタンス分として計算。
 
-    タイムライン：
-      過去24時間の各インスタンスの観測分を保存する。
-      表示時にサービスごとにまとめる。
+    過去24時間：
+      各インスタンスの観測時刻を保存し、
+      画面側でサービスごとにまとめる。
     """
     timeline_start = end - timedelta(hours=24)
-
-    # 月初から24時間以内は先月分も取得する。
     fetch_start = min(month_start, timeline_start)
 
-    # 月初と24時間前のそれぞれで区切る。
-    # これにより各期間の取得失敗を別々に判断できる。
+    # 月初と24時間前で区切り、それぞれの失敗を別々に記録する。
     boundaries = sorted({
         fetch_start,
         month_start,
@@ -155,23 +153,20 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
         end,
     })
 
-    observed_month = set()
-    observed_timeline = set()
+    month_observed = set()
+    timeline_observed = set()
 
-    month_failed_chunks = 0
-    month_skipped_series = 0
-    month_skipped_points = 0
-
-    timeline_failed_chunks = 0
-    timeline_skipped_series = 0
-    timeline_skipped_points = 0
+    month_failed = 0
+    month_skipped = 0
+    timeline_failed = 0
+    timeline_skipped = 0
 
     for range_start, range_end in zip(boundaries, boundaries[1:]):
         if range_start >= range_end:
             continue
 
-        belongs_to_month = range_start >= month_start
-        belongs_to_timeline = range_start >= timeline_start
+        in_month = range_start >= month_start
+        in_timeline = range_start >= timeline_start
 
         chunk_start = range_start
 
@@ -181,9 +176,8 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
                 range_end,
             )
 
-            chunk_skipped_series = 0
-            chunk_skipped_points = 0
-            chunk_failed = False
+            failed = False
+            skipped = 0
 
             try:
                 series_list = fetch_metric(
@@ -200,7 +194,7 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
                     values = series.get("values")
 
                     if not isinstance(labels, list):
-                        chunk_skipped_series += 1
+                        skipped += 1
                         continue
 
                     instance_id = next(
@@ -216,12 +210,12 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
                     )
 
                     if not instance_id:
-                        chunk_skipped_series += 1
+                        skipped += 1
                         continue
 
                     for point in values:
                         if not isinstance(point, dict):
-                            chunk_skipped_points += 1
+                            skipped += 1
                             continue
 
                         value = point.get("value")
@@ -233,7 +227,7 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
                             or not math.isfinite(value)
                             or not isinstance(timestamp, str)
                         ):
-                            chunk_skipped_points += 1
+                            skipped += 1
                             continue
 
                         try:
@@ -244,72 +238,58 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
                             if dt.tzinfo is None:
                                 raise ValueError("タイムゾーンなし")
 
-                            dt = dt.astimezone(timezone.utc)
+                            dt = dt.astimezone(UTC)
 
                         except ValueError:
-                            chunk_skipped_points += 1
+                            skipped += 1
                             continue
 
-                        # 隣り合う取得区間の境界で重複しないようにする。
+                        # 隣接する取得範囲で重複して数えない。
                         if not (chunk_start <= dt < chunk_end):
                             continue
 
                         minute = dt.replace(second=0, microsecond=0)
                         observation = (instance_id, minute)
 
-                        if belongs_to_month:
-                            observed_month.add(observation)
+                        if in_month:
+                            month_observed.add(observation)
 
-                        if belongs_to_timeline:
-                            observed_timeline.add(observation)
+                        if in_timeline:
+                            timeline_observed.add(observation)
 
             except Exception as error:
-                chunk_failed = True
+                failed = True
 
                 print(
                     f"メモリ取得失敗: {service_id} "
                     f"{iso_utc(chunk_start)} ～ {iso_utc(chunk_end)} "
                     f"({type(error).__name__}: {error})",
                     file=sys.stderr,
+                    flush=True,
                 )
 
-            if belongs_to_month:
-                month_failed_chunks += int(chunk_failed)
-                month_skipped_series += chunk_skipped_series
-                month_skipped_points += chunk_skipped_points
+            if in_month:
+                month_failed += int(failed)
+                month_skipped += skipped
 
-            if belongs_to_timeline:
-                timeline_failed_chunks += int(chunk_failed)
-                timeline_skipped_series += chunk_skipped_series
-                timeline_skipped_points += chunk_skipped_points
+            if in_timeline:
+                timeline_failed += int(failed)
+                timeline_skipped += skipped
 
             chunk_start = chunk_end
 
-    if (
-        month_failed_chunks
-        or month_skipped_series
-        or month_skipped_points
-    ):
-        month_status = "partial"
-    elif observed_month:
-        month_status = "ok"
-    else:
-        month_status = "empty"
+    def status_for(observed, failed, skipped):
+        if failed or skipped:
+            return "partial"
 
-    if (
-        timeline_failed_chunks
-        or timeline_skipped_series
-        or timeline_skipped_points
-    ):
-        timeline_status = "partial"
-    elif observed_timeline:
-        timeline_status = "ok"
-    else:
-        timeline_status = "empty"
+        if observed:
+            return "ok"
+
+        return "empty"
 
     timeline_instances = {}
 
-    for instance_id, minute in observed_timeline:
+    for instance_id, minute in timeline_observed:
         timeline_instances.setdefault(instance_id, []).append(
             iso_utc(minute)
         )
@@ -323,18 +303,25 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
     ]
 
     return {
-        "status": month_status,
-        "minutes": len(observed_month),
+        "status": status_for(
+            month_observed,
+            month_failed,
+            month_skipped,
+        ),
+        "minutes": len(month_observed),
         "instance_count": len({
-            instance_id for instance_id, _ in observed_month
+            instance_id
+            for instance_id, _ in month_observed
         }),
-        "failed_chunks": month_failed_chunks,
-        "skipped_series": month_skipped_series,
-        "skipped_points": month_skipped_points,
-        "timeline_status": timeline_status,
-        "timeline_failed_chunks": timeline_failed_chunks,
-        "timeline_skipped_series": timeline_skipped_series,
-        "timeline_skipped_points": timeline_skipped_points,
+        "failed_chunks": month_failed,
+        "skipped_items": month_skipped,
+        "timeline_status": status_for(
+            timeline_observed,
+            timeline_failed,
+            timeline_skipped,
+        ),
+        "timeline_failed_chunks": timeline_failed,
+        "timeline_skipped_items": timeline_skipped,
         "timeline_observations": timeline_observations,
     }
 
@@ -345,25 +332,24 @@ def main():
     if not api_key:
         raise RuntimeError("RENDER_API_KEY が設定されていません")
 
-    # 秒単位にそろえ、保存する時刻と取得範囲を一致させる。
-    end = datetime.now(timezone.utc).replace(microsecond=0)
+    end = datetime.now(UTC).replace(microsecond=0)
 
     # 日本時間の今月1日 00:00
-    start = end.astimezone(JST).replace(
+    month_start = end.astimezone(JST).replace(
         day=1,
         hour=0,
         minute=0,
         second=0,
         microsecond=0,
-    ).astimezone(timezone.utc)
+    ).astimezone(UTC)
 
     timeline_start = end - timedelta(hours=24)
 
-    print(f"今月の取得開始: {iso_utc(start)}")
+    print(f"今月の開始: {iso_utc(month_start)}")
     print(f"タイムライン開始: {iso_utc(timeline_start)}")
     print(f"取得終了: {iso_utc(end)}")
 
-    # 一覧取得に失敗したら既存のdata.jsonを残す。
+    # 一覧取得に失敗した場合は既存のdata.jsonを残す。
     services = fetch_services(api_key)
     results = []
 
@@ -383,17 +369,15 @@ def main():
             },
         }
 
-        # 通信量は今月分を1時間粒度で取得。
         try:
             result["bandwidth"] = fetch_metric(
                 "bandwidth",
                 service["id"],
-                start,
+                month_start,
                 end,
                 3600,
                 api_key,
             )
-
             result["bandwidth_status"] = "ok"
 
         except Exception as error:
@@ -401,15 +385,15 @@ def main():
                 f"通信量取得失敗: {service['name']} "
                 f"({type(error).__name__}: {error})",
                 file=sys.stderr,
+                flush=True,
             )
 
-        # Web Serviceのメモリ観測を取得。
         if service["type"] == "web_service":
             try:
                 result["instance_hours_estimate"] = (
                     estimate_instance_minutes(
                         service["id"],
-                        start,
+                        month_start,
                         end,
                         api_key,
                     )
@@ -420,6 +404,7 @@ def main():
                     f"稼働時間推定失敗: {service['name']} "
                     f"({type(error).__name__}: {error})",
                     file=sys.stderr,
+                    flush=True,
                 )
 
                 result["instance_hours_estimate"] = {
@@ -434,7 +419,7 @@ def main():
 
     data = {
         "generated_at": iso_utc(end),
-        "period_start": iso_utc(start),
+        "period_start": iso_utc(month_start),
         "period_end": iso_utc(end),
         "period_timezone": "Asia/Tokyo",
         "timeline_start": iso_utc(timeline_start),
@@ -473,7 +458,7 @@ def main():
     print(f"サービス数: {len(results)}")
     print(f"通信量取得エラー: {bandwidth_errors}")
     print(f"稼働時間の一部失敗・エラー: {estimate_issues}")
-    print(f"24時間タイムラインの一部失敗・エラー: {timeline_issues}")
+    print(f"タイムラインの一部失敗・エラー: {timeline_issues}")
 
 
 if __name__ == "__main__":
