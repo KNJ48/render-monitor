@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-06T07:48:07Z",
+  "generated_at": "2026-12-06T07:55:35Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-06T07:48:07Z",
+  "period_end": "2026-12-06T07:55:35Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-12-05T07:48:07Z",
-  "timeline_end": "2026-12-06T07:48:07Z",
+  "timeline_start": "2026-12-05T07:55:35Z",
+  "timeline_end": "2026-12-06T07:55:35Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -543,13 +543,6 @@
           {
             "instance_id": "srv-db33auu0tbcc738inii0-bjfpv",
             "minutes": [
-              "2026-12-05T07:49:00Z",
-              "2026-12-05T07:50:00Z",
-              "2026-12-05T07:51:00Z",
-              "2026-12-05T07:52:00Z",
-              "2026-12-05T07:53:00Z",
-              "2026-12-05T07:54:00Z",
-              "2026-12-05T07:55:00Z",
               "2026-12-05T07:56:00Z"
             ]
           },
@@ -1255,7 +1248,7 @@
             },
             {
               "timestamp": "2026-12-06T07:00:00Z",
-              "value": 0.002234459
+              "value": 0.0025463104
             }
           ]
         }
@@ -1319,10 +1312,10 @@
       "bandwidth_status": "error",
       "bandwidth": [],
       "instance_hours_estimate": {
-        "status": "partial",
-        "minutes": 401,
-        "instance_count": 18,
-        "failed_chunks": 2,
+        "status": "ok",
+        "minutes": 1057,
+        "instance_count": 41,
+        "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
         "timeline_failed_chunks": 0,
@@ -1351,7 +1344,14 @@
           {
             "instance_id": "srv-d9ctqa9kh4rs73cbv810-t2jfc",
             "minutes": [
-              "2026-12-06T07:48:00Z"
+              "2026-12-06T07:48:00Z",
+              "2026-12-06T07:49:00Z",
+              "2026-12-06T07:50:00Z",
+              "2026-12-06T07:51:00Z",
+              "2026-12-06T07:52:00Z",
+              "2026-12-06T07:53:00Z",
+              "2026-12-06T07:54:00Z",
+              "2026-12-06T07:55:00Z"
             ]
           }
         ]
@@ -1432,20 +1432,37 @@
             {
               "timestamp": "2026-12-04T04:00:00Z",
               "value": 0.008102417
+            },
+            {
+              "timestamp": "2026-12-06T07:00:00Z",
+              "value": 0.00041770935
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 238,
-        "instance_count": 15,
+        "minutes": 245,
+        "instance_count": 16,
         "failed_chunks": 0,
         "skipped_items": 0,
-        "timeline_status": "empty",
+        "timeline_status": "ok",
         "timeline_failed_chunks": 0,
         "timeline_skipped_items": 0,
-        "timeline_observations": []
+        "timeline_observations": [
+          {
+            "instance_id": "srv-db5h5nid0e5s73ff34dg-h4ncs",
+            "minutes": [
+              "2026-12-06T07:49:00Z",
+              "2026-12-06T07:50:00Z",
+              "2026-12-06T07:51:00Z",
+              "2026-12-06T07:52:00Z",
+              "2026-12-06T07:53:00Z",
+              "2026-12-06T07:54:00Z",
+              "2026-12-06T07:55:00Z"
+            ]
+          }
+        ]
       }
     },
     {
@@ -1627,6 +1644,10 @@
             {
               "timestamp": "2026-12-06T00:00:00Z",
               "value": 0.007050514
+            },
+            {
+              "timestamp": "2026-12-06T07:00:00Z",
+              "value": 0.012653351
             }
           ]
         }
@@ -1778,20 +1799,37 @@
             {
               "timestamp": "2026-12-04T14:00:00Z",
               "value": 0.006293297
+            },
+            {
+              "timestamp": "2026-12-06T07:00:00Z",
+              "value": 0.00050640106
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 744,
-        "instance_count": 41,
+        "minutes": 751,
+        "instance_count": 42,
         "failed_chunks": 0,
         "skipped_items": 0,
-        "timeline_status": "empty",
+        "timeline_status": "ok",
         "timeline_failed_chunks": 0,
         "timeline_skipped_items": 0,
-        "timeline_observations": []
+        "timeline_observations": [
+          {
+            "instance_id": "srv-davmvs0u01pc73fd6ung-n8kc9",
+            "minutes": [
+              "2026-12-06T07:49:00Z",
+              "2026-12-06T07:50:00Z",
+              "2026-12-06T07:51:00Z",
+              "2026-12-06T07:52:00Z",
+              "2026-12-06T07:53:00Z",
+              "2026-12-06T07:54:00Z",
+              "2026-12-06T07:55:00Z"
+            ]
+          }
+        ]
       }
     },
     {
@@ -1957,14 +1995,18 @@
             {
               "timestamp": "2026-12-06T00:00:00Z",
               "value": 0.00048160553
+            },
+            {
+              "timestamp": "2026-12-06T07:00:00Z",
+              "value": 0.001077652
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 817,
-        "instance_count": 125,
+        "minutes": 824,
+        "instance_count": 126,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -2012,6 +2054,16 @@
             ]
           },
           {
+            "instance_id": "srv-dc7902jrjlhs73991gtg-m29nz",
+            "minutes": [
+              "2026-12-06T07:51:00Z",
+              "2026-12-06T07:52:00Z",
+              "2026-12-06T07:53:00Z",
+              "2026-12-06T07:54:00Z",
+              "2026-12-06T07:55:00Z"
+            ]
+          },
+          {
             "instance_id": "srv-dc7902jrjlhs73991gtg-nzbb5",
             "minutes": [
               "2026-12-05T09:37:00Z",
@@ -2034,7 +2086,9 @@
           {
             "instance_id": "srv-dc7902jrjlhs73991gtg-xd7kb",
             "minutes": [
-              "2026-12-06T07:48:00Z"
+              "2026-12-06T07:48:00Z",
+              "2026-12-06T07:49:00Z",
+              "2026-12-06T07:50:00Z"
             ]
           }
         ]
@@ -2068,8 +2122,8 @@
         "instance_count": 0,
         "failed_chunks": 3,
         "skipped_items": 0,
-        "timeline_status": "partial",
-        "timeline_failed_chunks": 1,
+        "timeline_status": "empty",
+        "timeline_failed_chunks": 0,
         "timeline_skipped_items": 0,
         "timeline_observations": []
       }
@@ -2290,14 +2344,14 @@
             },
             {
               "timestamp": "2026-12-06T07:00:00Z",
-              "value": 0.535141
+              "value": 0.6761503
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 855,
+        "minutes": 862,
         "instance_count": 32,
         "failed_chunks": 0,
         "skipped_items": 0,
@@ -2308,7 +2362,14 @@
           {
             "instance_id": "srv-dc57cgc9v7es739flccg-npxrs",
             "minutes": [
-              "2026-12-06T07:48:00Z"
+              "2026-12-06T07:48:00Z",
+              "2026-12-06T07:49:00Z",
+              "2026-12-06T07:50:00Z",
+              "2026-12-06T07:51:00Z",
+              "2026-12-06T07:52:00Z",
+              "2026-12-06T07:53:00Z",
+              "2026-12-06T07:54:00Z",
+              "2026-12-06T07:55:00Z"
             ]
           },
           {
