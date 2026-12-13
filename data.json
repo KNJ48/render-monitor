@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-13T04:51:43Z",
+  "generated_at": "2026-12-13T05:06:24Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-13T04:51:43Z",
+  "period_end": "2026-12-13T05:06:24Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-12-12T04:51:43Z",
-  "timeline_end": "2026-12-13T04:51:43Z",
+  "timeline_start": "2026-12-12T05:06:24Z",
+  "timeline_end": "2026-12-13T05:06:24Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -770,10 +770,10 @@
         }
       ],
       "instance_hours_estimate": {
-        "status": "empty",
+        "status": "partial",
         "minutes": 0,
         "instance_count": 0,
-        "failed_chunks": 0,
+        "failed_chunks": 1,
         "skipped_items": 0,
         "timeline_status": "empty",
         "timeline_failed_chunks": 0,
@@ -2217,15 +2217,19 @@
             },
             {
               "timestamp": "2026-12-13T04:00:00Z",
-              "value": 0.2796259
+              "value": 0.28069973
+            },
+            {
+              "timestamp": "2026-12-13T05:00:00Z",
+              "value": 0.014881134
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "partial",
-        "minutes": 1977,
-        "instance_count": 76,
+        "minutes": 2336,
+        "instance_count": 86,
         "failed_chunks": 3,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -2288,7 +2292,22 @@
               "2026-12-13T04:48:00Z",
               "2026-12-13T04:49:00Z",
               "2026-12-13T04:50:00Z",
-              "2026-12-13T04:51:00Z"
+              "2026-12-13T04:51:00Z",
+              "2026-12-13T04:52:00Z",
+              "2026-12-13T04:53:00Z",
+              "2026-12-13T04:54:00Z",
+              "2026-12-13T04:55:00Z",
+              "2026-12-13T04:56:00Z",
+              "2026-12-13T04:57:00Z",
+              "2026-12-13T04:58:00Z",
+              "2026-12-13T04:59:00Z",
+              "2026-12-13T05:00:00Z",
+              "2026-12-13T05:01:00Z",
+              "2026-12-13T05:02:00Z",
+              "2026-12-13T05:03:00Z",
+              "2026-12-13T05:04:00Z",
+              "2026-12-13T05:05:00Z",
+              "2026-12-13T05:06:00Z"
             ]
           },
           {
@@ -2564,7 +2583,7 @@
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 694,
+        "minutes": 708,
         "instance_count": 46,
         "failed_chunks": 0,
         "skipped_items": 0,
@@ -2637,7 +2656,21 @@
           {
             "instance_id": "srv-db5h5nid0e5s73ff34dg-ngqnw",
             "minutes": [
-              "2026-12-13T04:51:00Z"
+              "2026-12-13T04:51:00Z",
+              "2026-12-13T04:52:00Z",
+              "2026-12-13T04:53:00Z",
+              "2026-12-13T04:54:00Z",
+              "2026-12-13T04:55:00Z",
+              "2026-12-13T04:56:00Z",
+              "2026-12-13T04:57:00Z",
+              "2026-12-13T04:58:00Z",
+              "2026-12-13T04:59:00Z",
+              "2026-12-13T05:00:00Z",
+              "2026-12-13T05:01:00Z",
+              "2026-12-13T05:02:00Z",
+              "2026-12-13T05:03:00Z",
+              "2026-12-13T05:04:00Z",
+              "2026-12-13T05:05:00Z"
             ]
           },
           {
@@ -3049,7 +3082,7 @@
             },
             {
               "timestamp": "2026-12-13T04:00:00Z",
-              "value": 0.20057487
+              "value": 0.2080307
             }
           ]
         }
@@ -3355,8 +3388,8 @@
       ],
       "instance_hours_estimate": {
         "status": "partial",
-        "minutes": 1151,
-        "instance_count": 67,
+        "minutes": 1007,
+        "instance_count": 57,
         "failed_chunks": 3,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -3720,15 +3753,19 @@
             },
             {
               "timestamp": "2026-12-13T04:00:00Z",
-              "value": 0.0017347336
+              "value": 0.002216339
+            },
+            {
+              "timestamp": "2026-12-13T05:00:00Z",
+              "value": 0.000626564
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 1758,
-        "instance_count": 217,
+        "minutes": 1773,
+        "instance_count": 219,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -3843,6 +3880,31 @@
               "2026-12-13T00:53:00Z",
               "2026-12-13T00:54:00Z"
             ]
+          },
+          {
+            "instance_id": "srv-dc7902jrjlhs73991gtg-nzwjj",
+            "minutes": [
+              "2026-12-13T04:52:00Z",
+              "2026-12-13T04:53:00Z",
+              "2026-12-13T04:54:00Z",
+              "2026-12-13T04:55:00Z",
+              "2026-12-13T04:56:00Z",
+              "2026-12-13T04:57:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dc7902jrjlhs73991gtg-xw2sp",
+            "minutes": [
+              "2026-12-13T04:58:00Z",
+              "2026-12-13T04:59:00Z",
+              "2026-12-13T05:00:00Z",
+              "2026-12-13T05:01:00Z",
+              "2026-12-13T05:02:00Z",
+              "2026-12-13T05:03:00Z",
+              "2026-12-13T05:04:00Z",
+              "2026-12-13T05:05:00Z",
+              "2026-12-13T05:06:00Z"
+            ]
           }
         ]
       }
@@ -3873,7 +3935,7 @@
         "status": "partial",
         "minutes": 0,
         "instance_count": 0,
-        "failed_chunks": 3,
+        "failed_chunks": 2,
         "skipped_items": 0,
         "timeline_status": "partial",
         "timeline_failed_chunks": 1,
@@ -3886,23 +3948,8 @@
       "name": "Renderproxy-pre2",
       "type": "web_service",
       "suspended": "suspended",
-      "bandwidth_status": "ok",
-      "bandwidth": [
-        {
-          "labels": [
-            {
-              "field": "service",
-              "value": "srv-daj231m7bikc73afhrpg"
-            },
-            {
-              "field": "resource",
-              "value": "srv-daj231m7bikc73afhrpg"
-            }
-          ],
-          "unit": "mb",
-          "values": []
-        }
-      ],
+      "bandwidth_status": "error",
+      "bandwidth": [],
       "instance_hours_estimate": {
         "status": "empty",
         "minutes": 0,
@@ -4362,14 +4409,18 @@
             {
               "timestamp": "2026-12-13T04:00:00Z",
               "value": 0.25290298
+            },
+            {
+              "timestamp": "2026-12-13T05:00:00Z",
+              "value": 0.029759407
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 2337,
-        "instance_count": 87,
+        "minutes": 2352,
+        "instance_count": 88,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -4476,6 +4527,26 @@
               "2026-12-12T23:56:00Z",
               "2026-12-12T23:57:00Z",
               "2026-12-12T23:58:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dc57cgc9v7es739flccg-kprvb",
+            "minutes": [
+              "2026-12-13T04:52:00Z",
+              "2026-12-13T04:53:00Z",
+              "2026-12-13T04:54:00Z",
+              "2026-12-13T04:55:00Z",
+              "2026-12-13T04:56:00Z",
+              "2026-12-13T04:57:00Z",
+              "2026-12-13T04:58:00Z",
+              "2026-12-13T04:59:00Z",
+              "2026-12-13T05:00:00Z",
+              "2026-12-13T05:01:00Z",
+              "2026-12-13T05:02:00Z",
+              "2026-12-13T05:03:00Z",
+              "2026-12-13T05:04:00Z",
+              "2026-12-13T05:05:00Z",
+              "2026-12-13T05:06:00Z"
             ]
           },
           {
@@ -4616,8 +4687,8 @@
       ],
       "instance_hours_estimate": {
         "status": "partial",
-        "minutes": 30,
-        "instance_count": 2,
+        "minutes": 15,
+        "instance_count": 1,
         "failed_chunks": 3,
         "skipped_items": 0,
         "timeline_status": "empty",
