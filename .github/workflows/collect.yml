@@ -15,7 +15,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -26,17 +26,34 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Collect data
+      - name: Collect account 1
+        id: account1
+        continue-on-error: true
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          ACCOUNT_ID: account1
+          OUTPUT_FILE: data-account1.json
         run: python collect.py
 
-      - name: Commit and push data
+      - name: Collect account 2
+        id: account2
+        continue-on-error: true
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY_2 }}
+          ACCOUNT_ID: account2
+          OUTPUT_FILE: data-account2.json
+        run: python collect.py
+
+      - name: Commit and push available data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add data.json
+          for file in data-account1.json data-account2.json; do
+            if [ -f "$file" ]; then
+              git add "$file"
+            fi
+          done
 
           if git diff --cached --quiet; then
             echo "No changes"
@@ -45,3 +62,11 @@ jobs:
 
           git commit -m "Update Render monitoring data"
           git push
+
+      - name: Report collection failures
+        if: steps.account1.outcome == 'failure' || steps.account2.outcome == 'failure'
+        run: |
+          echo "One or more accounts failed to collect."
+          echo "Account 1: ${{ steps.account1.outcome }}"
+          echo "Account 2: ${{ steps.account2.outcome }}"
+          exit 1
