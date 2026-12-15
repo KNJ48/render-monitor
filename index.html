@@ -55,6 +55,10 @@
       border-radius: 8px;
     }
 
+    .account-select {
+      margin: 18px 0;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -198,13 +202,13 @@
     <h1>Render Monitor</h1>
 
     <p class="muted">
-      サービス一覧と今月の利用状況（日本時間）
+      アカウント別のサービス一覧と今月の利用状況（日本時間）
     </p>
 
     <div class="notice">
       稼働時間は、メモリの1分ごとの観測点から計算した推定値です。
       データ欠損や集計方法の違いにより、Render Billingより多くも少なくも出ます。
-      正確な無料枠の使用量はBillingを確認してください。
+      正確な無料枠の使用量は各アカウントのBillingを確認してください。
       <br>
       通信量はAPIの値を合計した暫定値です。
       単位や集計方法を含め、Billingとの一致は確認できていません。
@@ -214,6 +218,17 @@
       <strong>更新状況：</strong>
       <span id="update-status">準備中…</span>
       <button id="update-button" type="button">更新を依頼</button>
+    </div>
+
+    <div class="account-select">
+      <label for="account-select"><strong>表示するアカウント：</strong></label>
+      <select id="account-select">
+        <option value="account1">アカウント1</option>
+        <option value="account2">アカウント2</option>
+      </select>
+      <p class="muted small">
+        アカウントごとに別々に集計します。
+      </p>
     </div>
 
     <div class="grid">
@@ -264,7 +279,6 @@
               <th>推定稼働時間</th>
             </tr>
           </thead>
-
           <tbody id="services"></tbody>
         </table>
       </div>
@@ -320,7 +334,6 @@
               <th>通信量</th>
             </tr>
           </thead>
-
           <tbody id="points"></tbody>
         </table>
       </div>
@@ -333,11 +346,28 @@
 
   <script>
     const RELAY_URL = "https://rendermonitor.onrender.com";
+
+    const ACCOUNTS = {
+      account1: {
+        name: "アカウント1",
+        file: "data-account1.json"
+      },
+      account2: {
+        name: "アカウント2",
+        file: "data-account2.json"
+      }
+    };
+
     const POLL_INTERVAL_MS = 15000;
     const POLL_COUNT = 20;
 
     let currentData = null;
     let updating = false;
+    let loadSequence = 0;
+
+    function selectedAccountId() {
+      return document.getElementById("account-select").value;
+    }
 
     function formatDate(value) {
       const date = new Date(value);
@@ -562,8 +592,7 @@
 
       if (!data.timeline_start || !data.timeline_end) {
         message.textContent =
-          "過去24時間のデータがまだありません。" +
-          "Actionsで収集処理を実行してください。";
+          "過去24時間のデータがまだありません。";
         return;
       }
 
@@ -749,6 +778,32 @@
       }
     }
 
+    function clearDisplay() {
+      currentData = null;
+
+      document.getElementById("service-count").textContent = "-";
+      document.getElementById("total-bandwidth").textContent = "-";
+      document.getElementById("instance-hours").textContent = "不明";
+      document.getElementById("instance-hours-coverage").textContent = "";
+      document.getElementById("last-update").textContent = "-";
+      document.getElementById("period").textContent = "読み込み中…";
+      document.getElementById("coverage").textContent = "";
+
+      document.getElementById("services").replaceChildren();
+      document.getElementById("service-select").replaceChildren();
+      document.getElementById("points").replaceChildren();
+      document.getElementById("points-message").textContent = "";
+
+      document.getElementById("timeline-rows").replaceChildren();
+      document.getElementById("timeline-hours").replaceChildren();
+      document.getElementById("timeline-date").textContent = "";
+      document.getElementById("timeline-coverage").textContent = "";
+      document.getElementById("timeline-message").textContent = "";
+
+      document.getElementById("empty").hidden = true;
+      document.getElementById("message").textContent = "";
+    }
+
     function renderData(data) {
       currentData = data;
 
@@ -880,24 +935,69 @@
       renderTimeline(data);
     }
 
-    async function fetchData() {
-      const response = await fetch("data.json", {
+    async function fetchAccountData(accountId) {
+      const account = ACCOUNTS[accountId];
+
+      if (!account) {
+        throw new Error("アカウント設定が見つかりません。");
+      }
+
+      const response = await fetch(account.file, {
         cache: "no-store"
       });
 
       if (!response.ok) {
-        throw new Error(`data.json: HTTP ${response.status}`);
+        throw new Error(`${account.file}: HTTP ${response.status}`);
       }
 
       const data = await response.json();
 
-      if (!data.generated_at || !Array.isArray(data.services)) {
+      if (
+        !data.generated_at ||
+        !Array.isArray(data.services) ||
+        data.account_id !== accountId
+      ) {
         throw new Error(
-          "data.jsonの形式が違います。Actionsを実行してください。"
+          `${account.file} の形式またはアカウントIDが違います。`
         );
       }
 
       return data;
+    }
+
+    async function loadSelectedAccount() {
+      const accountId = selectedAccountId();
+      const sequence = ++loadSequence;
+
+      clearDisplay();
+
+      try {
+        const data = await fetchAccountData(accountId);
+
+        // 切り替え直後に古いリクエストが戻ってきても表示しない。
+        if (
+          sequence !== loadSequence ||
+          selectedAccountId() !== accountId
+        ) {
+          return;
+        }
+
+        renderData(data);
+      } catch (error) {
+        if (
+          sequence !== loadSequence ||
+          selectedAccountId() !== accountId
+        ) {
+          return;
+        }
+
+        document.getElementById("period").textContent =
+          "データを読み込めませんでした。";
+
+        document.getElementById("message").textContent =
+          `${ACCOUNTS[accountId].name}のデータを読み込めませんでした：` +
+          `${error.message}。Actionsの実行とデプロイを確認してください。`;
+      }
     }
 
     function sleep(ms) {
@@ -914,11 +1014,26 @@
 
       button.disabled = true;
 
-      try {
-        const previousTimestamp = currentData?.generated_at || null;
+      // 更新前の各アカウントの時刻を取得する。
+      const previous = {};
+      const baselineResults = await Promise.allSettled(
+        Object.keys(ACCOUNTS).map(async accountId => {
+          const data = await fetchAccountData(accountId);
+          return [accountId, data.generated_at];
+        })
+      );
 
+      for (const result of baselineResults) {
+        if (result.status === "fulfilled") {
+          const [accountId, timestamp] = result.value;
+          previous[accountId] = timestamp;
+        }
+      }
+
+      try {
         status.textContent =
-          "更新を依頼しています。中継サービスの起動に時間がかかる場合があります…";
+          "両アカウントの更新を依頼しています。" +
+          "中継サービスの起動に時間がかかる場合があります…";
 
         const response = await fetch(`${RELAY_URL}/trigger`, {
           method: "POST"
@@ -950,28 +1065,67 @@
             "更新を依頼しました。Actionsとデプロイの完了を待っています…";
         }
 
+        const changed = new Set();
+
         for (let i = 0; i < POLL_COUNT; i++) {
           await sleep(POLL_INTERVAL_MS);
 
-          try {
-            const latest = await fetchData();
+          const results = await Promise.allSettled(
+            Object.keys(ACCOUNTS).map(async accountId => {
+              const data = await fetchAccountData(accountId);
+              return [accountId, data];
+            })
+          );
 
-            if (latest.generated_at !== previousTimestamp) {
-              renderData(latest);
+          for (const result of results) {
+            if (result.status !== "fulfilled") continue;
 
-              status.textContent =
-                `新しいデータを表示しました：${formatDate(latest.generated_at)}`;
+            const [accountId, data] = result.value;
 
-              return;
+            if (
+              !previous[accountId] ||
+              data.generated_at !== previous[accountId]
+            ) {
+              changed.add(accountId);
+
+              if (selectedAccountId() === accountId) {
+                // 切り替え時の読み込み結果より、この表示を優先する。
+                loadSequence++;
+                renderData(data);
+              }
             }
-          } catch (error) {
-            console.warn("更新確認に失敗:", error.message);
+          }
+
+          if (changed.size === Object.keys(ACCOUNTS).length) {
+            status.textContent =
+              "両アカウントの新しいデータを確認しました。";
+            return;
+          }
+
+          if (changed.size > 0) {
+            const names = Array.from(changed)
+              .map(accountId => ACCOUNTS[accountId].name)
+              .join("、");
+
+            status.textContent =
+              `${names}の新しいデータを確認しました。` +
+              "もう一方の反映を待っています…";
           }
         }
 
-        status.textContent =
-          "新しいデータを確認できませんでした。" +
-          "GitHub ActionsとRenderのデプロイを確認してください。";
+        if (changed.size > 0) {
+          const names = Array.from(changed)
+            .map(accountId => ACCOUNTS[accountId].name)
+            .join("、");
+
+          status.textContent =
+            `${names}は更新されましたが、もう一方の更新を確認できませんでした。` +
+            "Actionsとデプロイを確認してください。";
+        } else {
+          status.textContent =
+            "新しいデータを確認できませんでした。" +
+            "GitHub ActionsとRenderのデプロイを確認してください。";
+        }
       } catch (error) {
         status.textContent =
           `自動更新できませんでした：${error.message}`;
@@ -982,17 +1136,14 @@
     }
 
     async function start() {
-      try {
-        const data = await fetchData();
-        renderData(data);
-      } catch (error) {
-        document.getElementById("message").textContent =
-          `保存済みデータを読み込めませんでした：${error.message}`;
-      }
+      await loadSelectedAccount();
 
-      // ページを開いたらGitHub Actionsの実行を依頼する。
+      // ページを開いたら両アカウントの更新を依頼する。
       requestUpdate();
     }
+
+    document.getElementById("account-select")
+      .addEventListener("change", loadSelectedAccount);
 
     document.getElementById("service-select")
       .addEventListener("change", updateSelectedPoints);
