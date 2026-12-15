@@ -12,7 +12,6 @@ from pathlib import Path
 
 
 API_BASE = "https://api.render.com/v1"
-DATA_FILE = Path("data.json")
 UTC = timezone.utc
 JST = timezone(timedelta(hours=9))
 
@@ -76,7 +75,7 @@ def fetch_services(api_key):
             if not isinstance(item, dict):
                 continue
 
-            service = item.get("service", {})
+            service = item.get("service")
 
             if not isinstance(service, dict) or not service.get("id"):
                 continue
@@ -91,7 +90,12 @@ def fetch_services(api_key):
         if len(items) < 100:
             break
 
-        next_cursor = items[-1].get("cursor")
+        last_item = items[-1]
+
+        if not isinstance(last_item, dict):
+            raise ValueError("サービス一覧のページネーションに失敗")
+
+        next_cursor = last_item.get("cursor")
 
         if not next_cursor or next_cursor in seen_cursors:
             raise ValueError("サービス一覧のページネーションに失敗")
@@ -134,18 +138,18 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
     """
     今月の推定稼働時間と、過去24時間の観測データを取得する。
 
-    今月の稼働時間：
-      インスタンスIDと分で重複を除き、
-      1観測点＝1インスタンス分として計算。
+    今月の推定稼働時間：
+      インスタンスIDと分で重複除去し、
+      1観測点＝1インスタンス分として計算する。
 
     過去24時間：
-      各インスタンスの観測時刻を保存し、
-      画面側でサービスごとにまとめる。
+      インスタンス別の観測分を保存し、
+      ブラウザ側でサービスごとにまとめる。
     """
     timeline_start = end - timedelta(hours=24)
     fetch_start = min(month_start, timeline_start)
 
-    # 月初と24時間前で区切り、それぞれの失敗を別々に記録する。
+    # 月初と24時間前で区切り、各期間の失敗を別々に記録する。
     boundaries = sorted({
         fetch_start,
         month_start,
@@ -244,7 +248,7 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
                             skipped += 1
                             continue
 
-                        # 隣接する取得範囲で重複して数えない。
+                        # 取得区間の境界で重複しないようにする。
                         if not (chunk_start <= dt < chunk_end):
                             continue
 
@@ -328,13 +332,23 @@ def estimate_instance_minutes(service_id, month_start, end, api_key):
 
 def main():
     api_key = os.environ.get("RENDER_API_KEY")
+    account_id = os.environ.get("ACCOUNT_ID")
+    output_file = os.environ.get("OUTPUT_FILE")
 
     if not api_key:
         raise RuntimeError("RENDER_API_KEY が設定されていません")
 
-    end = datetime.now(UTC).replace(microsecond=0)
+    if not account_id:
+        raise RuntimeError("ACCOUNT_ID が設定されていません")
 
-    # 日本時間の今月1日 00:00
+    if not output_file:
+        raise RuntimeError("OUTPUT_FILE が設定されていません")
+
+    data_file = Path(output_file)
+
+    # 取得区間の境界を分単位にそろえる。
+    end = datetime.now(UTC).replace(second=0, microsecond=0)
+
     month_start = end.astimezone(JST).replace(
         day=1,
         hour=0,
@@ -345,11 +359,12 @@ def main():
 
     timeline_start = end - timedelta(hours=24)
 
+    print(f"アカウント: {account_id}")
     print(f"今月の開始: {iso_utc(month_start)}")
     print(f"タイムライン開始: {iso_utc(timeline_start)}")
     print(f"取得終了: {iso_utc(end)}")
 
-    # 一覧取得に失敗した場合は既存のdata.jsonを残す。
+    # 一覧取得に失敗した場合は既存ファイルを残す。
     services = fetch_services(api_key)
     results = []
 
@@ -378,6 +393,7 @@ def main():
                 3600,
                 api_key,
             )
+
             result["bandwidth_status"] = "ok"
 
         except Exception as error:
@@ -418,6 +434,7 @@ def main():
         results.append(result)
 
     data = {
+        "account_id": account_id,
         "generated_at": iso_utc(end),
         "period_start": iso_utc(month_start),
         "period_end": iso_utc(end),
@@ -429,14 +446,14 @@ def main():
         "services": results,
     }
 
-    temporary_file = DATA_FILE.with_suffix(".json.tmp")
+    temporary_file = data_file.with_name(data_file.name + ".tmp")
 
     temporary_file.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
-    temporary_file.replace(DATA_FILE)
+    temporary_file.replace(data_file)
 
     bandwidth_errors = sum(
         service["bandwidth_status"] == "error"
@@ -455,6 +472,7 @@ def main():
         for service in results
     )
 
+    print(f"保存先: {data_file}")
     print(f"サービス数: {len(results)}")
     print(f"通信量取得エラー: {bandwidth_errors}")
     print(f"稼働時間の一部失敗・エラー: {estimate_issues}")
