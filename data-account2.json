@@ -1,11 +1,11 @@
 {
   "account_id": "account2",
-  "generated_at": "2026-12-20T15:58:00Z",
+  "generated_at": "2026-12-20T19:50:00Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-20T15:58:00Z",
+  "period_end": "2026-12-20T19:50:00Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-12-19T15:58:00Z",
-  "timeline_end": "2026-12-20T15:58:00Z",
+  "timeline_start": "2026-12-19T19:50:00Z",
+  "timeline_end": "2026-12-20T19:50:00Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -376,6 +376,10 @@
             {
               "timestamp": "2026-12-20T14:00:00Z",
               "value": 5.004776
+            },
+            {
+              "timestamp": "2026-12-20T18:00:00Z",
+              "value": 0.0005683899
             }
           ]
         }
@@ -1174,26 +1178,6 @@
               "2026-12-20T14:40:00Z",
               "2026-12-20T14:41:00Z"
             ]
-          },
-          {
-            "instance_id": "srv-dcfp78vf3r2c739lbh8g-mddxb",
-            "minutes": [
-              "2026-12-19T16:41:00Z",
-              "2026-12-19T16:42:00Z",
-              "2026-12-19T16:43:00Z",
-              "2026-12-19T16:44:00Z",
-              "2026-12-19T16:45:00Z",
-              "2026-12-19T16:46:00Z",
-              "2026-12-19T16:47:00Z",
-              "2026-12-19T16:48:00Z",
-              "2026-12-19T16:49:00Z",
-              "2026-12-19T16:50:00Z",
-              "2026-12-19T16:51:00Z",
-              "2026-12-19T16:52:00Z",
-              "2026-12-19T16:53:00Z",
-              "2026-12-19T16:54:00Z",
-              "2026-12-19T16:55:00Z"
-            ]
           }
         ]
       }
@@ -1389,7 +1373,7 @@
         "status": "partial",
         "minutes": 1006,
         "instance_count": 30,
-        "failed_chunks": 2,
+        "failed_chunks": 3,
         "skipped_items": 0,
         "timeline_status": "ok",
         "timeline_failed_chunks": 0,
