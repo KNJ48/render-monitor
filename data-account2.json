@@ -1,11 +1,11 @@
 {
   "account_id": "account2",
-  "generated_at": "2026-12-20T19:50:00Z",
+  "generated_at": "2026-12-20T22:59:00Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-20T19:50:00Z",
+  "period_end": "2026-12-20T22:59:00Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-12-19T19:50:00Z",
-  "timeline_end": "2026-12-20T19:50:00Z",
+  "timeline_start": "2026-12-19T22:59:00Z",
+  "timeline_end": "2026-12-20T22:59:00Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -380,14 +380,18 @@
             {
               "timestamp": "2026-12-20T18:00:00Z",
               "value": 0.0005683899
+            },
+            {
+              "timestamp": "2026-12-20T21:00:00Z",
+              "value": 0.021809578
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 4214,
-        "instance_count": 36,
+        "minutes": 4229,
+        "instance_count": 37,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -1178,6 +1182,26 @@
               "2026-12-20T14:40:00Z",
               "2026-12-20T14:41:00Z"
             ]
+          },
+          {
+            "instance_id": "srv-dcfp78vf3r2c739lbh8g-zlm4s",
+            "minutes": [
+              "2026-12-20T21:38:00Z",
+              "2026-12-20T21:39:00Z",
+              "2026-12-20T21:40:00Z",
+              "2026-12-20T21:41:00Z",
+              "2026-12-20T21:42:00Z",
+              "2026-12-20T21:43:00Z",
+              "2026-12-20T21:44:00Z",
+              "2026-12-20T21:45:00Z",
+              "2026-12-20T21:46:00Z",
+              "2026-12-20T21:47:00Z",
+              "2026-12-20T21:48:00Z",
+              "2026-12-20T21:49:00Z",
+              "2026-12-20T21:50:00Z",
+              "2026-12-20T21:51:00Z",
+              "2026-12-20T21:52:00Z"
+            ]
           }
         ]
       }
@@ -1373,7 +1397,7 @@
         "status": "partial",
         "minutes": 1006,
         "instance_count": 30,
-        "failed_chunks": 3,
+        "failed_chunks": 2,
         "skipped_items": 0,
         "timeline_status": "ok",
         "timeline_failed_chunks": 0,
