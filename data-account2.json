@@ -1,11 +1,11 @@
 {
   "account_id": "account2",
-  "generated_at": "2026-12-24T09:30:00Z",
+  "generated_at": "2026-12-24T10:21:00Z",
   "period_start": "2026-11-30T15:00:00Z",
-  "period_end": "2026-12-24T09:30:00Z",
+  "period_end": "2026-12-24T10:21:00Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-12-23T09:30:00Z",
-  "timeline_end": "2026-12-24T09:30:00Z",
+  "timeline_start": "2026-12-23T10:21:00Z",
+  "timeline_end": "2026-12-24T10:21:00Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -519,15 +519,19 @@
             },
             {
               "timestamp": "2026-12-24T09:00:00Z",
-              "value": 0.44178963
+              "value": 0.6873684
+            },
+            {
+              "timestamp": "2026-12-24T10:00:00Z",
+              "value": 0.27165127
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 5114,
-        "instance_count": 56,
+        "minutes": 5116,
+        "instance_count": 57,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -605,10 +609,6 @@
           {
             "instance_id": "srv-dcfp78vf3r2c739lbh8g-ckw9m",
             "minutes": [
-              "2026-12-23T10:17:00Z",
-              "2026-12-23T10:18:00Z",
-              "2026-12-23T10:19:00Z",
-              "2026-12-23T10:20:00Z",
               "2026-12-23T10:21:00Z",
               "2026-12-23T10:22:00Z",
               "2026-12-23T10:23:00Z",
@@ -641,6 +641,13 @@
               "2026-12-24T08:53:00Z",
               "2026-12-24T08:54:00Z",
               "2026-12-24T08:55:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dcfp78vf3r2c739lbh8g-nzvrx",
+            "minutes": [
+              "2026-12-24T10:19:00Z",
+              "2026-12-24T10:20:00Z"
             ]
           },
           {
@@ -1046,6 +1053,10 @@
             {
               "timestamp": "2026-12-24T08:00:00Z",
               "value": 2.5605745
+            },
+            {
+              "timestamp": "2026-12-24T09:00:00Z",
+              "value": 0.00060653687
             }
           ]
         }
@@ -1063,11 +1074,6 @@
           {
             "instance_id": "srv-dcgdmfdbedkc73b2kb9g-2b585",
             "minutes": [
-              "2026-12-23T10:16:00Z",
-              "2026-12-23T10:17:00Z",
-              "2026-12-23T10:18:00Z",
-              "2026-12-23T10:19:00Z",
-              "2026-12-23T10:20:00Z",
               "2026-12-23T10:21:00Z",
               "2026-12-23T10:22:00Z",
               "2026-12-23T10:23:00Z",
