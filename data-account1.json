@@ -1,11 +1,11 @@
 {
   "account_id": "account1",
-  "generated_at": "2027-01-01T10:48:00Z",
+  "generated_at": "2027-01-01T18:39:00Z",
   "period_start": "2026-12-31T15:00:00Z",
-  "period_end": "2027-01-01T10:48:00Z",
+  "period_end": "2027-01-01T18:39:00Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-12-31T10:48:00Z",
-  "timeline_end": "2027-01-01T10:48:00Z",
+  "timeline_start": "2026-12-31T18:39:00Z",
+  "timeline_end": "2027-01-01T18:39:00Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -95,6 +95,10 @@
           "values": [
             {
               "timestamp": "2026-12-31T22:00:00Z",
+              "value": 0.00025367737
+            },
+            {
+              "timestamp": "2027-01-01T14:00:00Z",
               "value": 0.00025367737
             }
           ]
@@ -357,6 +361,10 @@
             {
               "timestamp": "2027-01-01T03:00:00Z",
               "value": 0.007977486
+            },
+            {
+              "timestamp": "2027-01-01T10:00:00Z",
+              "value": 0.007977486
             }
           ]
         }
@@ -434,14 +442,18 @@
             {
               "timestamp": "2027-01-01T03:00:00Z",
               "value": 0.00048160553
+            },
+            {
+              "timestamp": "2027-01-01T10:00:00Z",
+              "value": 0.00048160553
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 46,
-        "instance_count": 3,
+        "minutes": 61,
+        "instance_count": 4,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -469,24 +481,23 @@
             ]
           },
           {
-            "instance_id": "srv-dc7902jrjlhs73991gtg-8mr7r",
+            "instance_id": "srv-dc7902jrjlhs73991gtg-hrkgk",
             "minutes": [
-              "2026-12-31T16:56:00Z",
-              "2026-12-31T16:57:00Z",
-              "2026-12-31T16:58:00Z",
-              "2026-12-31T16:59:00Z",
-              "2026-12-31T17:00:00Z",
-              "2026-12-31T17:01:00Z",
-              "2026-12-31T17:02:00Z",
-              "2026-12-31T17:03:00Z",
-              "2026-12-31T17:04:00Z",
-              "2026-12-31T17:05:00Z",
-              "2026-12-31T17:06:00Z",
-              "2026-12-31T17:07:00Z",
-              "2026-12-31T17:08:00Z",
-              "2026-12-31T17:09:00Z",
-              "2026-12-31T17:10:00Z",
-              "2026-12-31T17:11:00Z"
+              "2027-01-01T10:50:00Z",
+              "2027-01-01T10:51:00Z",
+              "2027-01-01T10:52:00Z",
+              "2027-01-01T10:53:00Z",
+              "2027-01-01T10:54:00Z",
+              "2027-01-01T10:55:00Z",
+              "2027-01-01T10:56:00Z",
+              "2027-01-01T10:57:00Z",
+              "2027-01-01T10:58:00Z",
+              "2027-01-01T10:59:00Z",
+              "2027-01-01T11:00:00Z",
+              "2027-01-01T11:01:00Z",
+              "2027-01-01T11:02:00Z",
+              "2027-01-01T11:03:00Z",
+              "2027-01-01T11:04:00Z"
             ]
           },
           {
@@ -559,8 +570,8 @@
         "instance_count": 0,
         "failed_chunks": 0,
         "skipped_items": 0,
-        "timeline_status": "partial",
-        "timeline_failed_chunks": 1,
+        "timeline_status": "empty",
+        "timeline_failed_chunks": 0,
         "timeline_skipped_items": 0,
         "timeline_observations": []
       }
