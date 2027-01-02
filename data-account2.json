@@ -1,11 +1,11 @@
 {
   "account_id": "account2",
-  "generated_at": "2027-01-01T18:40:00Z",
+  "generated_at": "2027-01-02T00:11:00Z",
   "period_start": "2026-12-31T15:00:00Z",
-  "period_end": "2027-01-01T18:40:00Z",
+  "period_end": "2027-01-02T00:11:00Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2026-12-31T18:40:00Z",
-  "timeline_end": "2027-01-01T18:40:00Z",
+  "timeline_start": "2027-01-01T00:11:00Z",
+  "timeline_end": "2027-01-02T00:11:00Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -48,14 +48,18 @@
             {
               "timestamp": "2027-01-01T16:00:00Z",
               "value": 0.0005683899
+            },
+            {
+              "timestamp": "2027-01-01T23:00:00Z",
+              "value": 0.015545845
             }
           ]
         }
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 45,
-        "instance_count": 3,
+        "minutes": 60,
+        "instance_count": 4,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -100,6 +104,26 @@
               "2027-01-01T01:12:00Z",
               "2027-01-01T01:13:00Z",
               "2027-01-01T01:14:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dcfp78vf3r2c739lbh8g-v745w",
+            "minutes": [
+              "2027-01-01T23:40:00Z",
+              "2027-01-01T23:41:00Z",
+              "2027-01-01T23:42:00Z",
+              "2027-01-01T23:43:00Z",
+              "2027-01-01T23:44:00Z",
+              "2027-01-01T23:45:00Z",
+              "2027-01-01T23:46:00Z",
+              "2027-01-01T23:47:00Z",
+              "2027-01-01T23:48:00Z",
+              "2027-01-01T23:49:00Z",
+              "2027-01-01T23:50:00Z",
+              "2027-01-01T23:51:00Z",
+              "2027-01-01T23:52:00Z",
+              "2027-01-01T23:53:00Z",
+              "2027-01-01T23:54:00Z"
             ]
           }
         ]
