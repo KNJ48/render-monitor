@@ -1,11 +1,11 @@
 {
   "account_id": "account2",
-  "generated_at": "2027-01-02T03:17:00Z",
+  "generated_at": "2027-01-02T03:28:00Z",
   "period_start": "2026-12-31T15:00:00Z",
-  "period_end": "2027-01-02T03:17:00Z",
+  "period_end": "2027-01-02T03:28:00Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2027-01-01T03:17:00Z",
-  "timeline_end": "2027-01-02T03:17:00Z",
+  "timeline_start": "2027-01-01T03:28:00Z",
+  "timeline_end": "2027-01-02T03:28:00Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
@@ -58,8 +58,8 @@
       ],
       "instance_hours_estimate": {
         "status": "ok",
-        "minutes": 60,
-        "instance_count": 4,
+        "minutes": 61,
+        "instance_count": 5,
         "failed_chunks": 0,
         "skipped_items": 0,
         "timeline_status": "ok",
@@ -84,6 +84,12 @@
               "2027-01-01T07:58:00Z",
               "2027-01-01T07:59:00Z",
               "2027-01-01T08:00:00Z"
+            ]
+          },
+          {
+            "instance_id": "srv-dcfp78vf3r2c739lbh8g-c5hfn",
+            "minutes": [
+              "2027-01-02T03:27:00Z"
             ]
           },
           {
@@ -136,20 +142,40 @@
             {
               "timestamp": "2027-01-01T17:00:00Z",
               "value": 0.00025463104
+            },
+            {
+              "timestamp": "2027-01-02T03:00:00Z",
+              "value": 0.24697971
             }
           ]
         }
       ],
       "instance_hours_estimate": {
-        "status": "empty",
-        "minutes": 0,
-        "instance_count": 0,
+        "status": "ok",
+        "minutes": 10,
+        "instance_count": 1,
         "failed_chunks": 0,
         "skipped_items": 0,
-        "timeline_status": "empty",
+        "timeline_status": "ok",
         "timeline_failed_chunks": 0,
         "timeline_skipped_items": 0,
-        "timeline_observations": []
+        "timeline_observations": [
+          {
+            "instance_id": "srv-dcgdmfdbedkc73b2kb9g-z28vx",
+            "minutes": [
+              "2027-01-02T03:18:00Z",
+              "2027-01-02T03:19:00Z",
+              "2027-01-02T03:20:00Z",
+              "2027-01-02T03:21:00Z",
+              "2027-01-02T03:22:00Z",
+              "2027-01-02T03:23:00Z",
+              "2027-01-02T03:24:00Z",
+              "2027-01-02T03:25:00Z",
+              "2027-01-02T03:26:00Z",
+              "2027-01-02T03:27:00Z"
+            ]
+          }
+        ]
       }
     }
   ]
