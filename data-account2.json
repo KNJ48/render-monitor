@@ -1,11 +1,11 @@
 {
   "account_id": "account2",
-  "generated_at": "2027-01-02T08:35:00Z",
+  "generated_at": "2027-01-02T13:15:00Z",
   "period_start": "2026-12-31T15:00:00Z",
-  "period_end": "2027-01-02T08:35:00Z",
+  "period_end": "2027-01-02T13:15:00Z",
   "period_timezone": "Asia/Tokyo",
-  "timeline_start": "2027-01-01T08:35:00Z",
-  "timeline_end": "2027-01-02T08:35:00Z",
+  "timeline_start": "2027-01-01T13:15:00Z",
+  "timeline_end": "2027-01-02T13:15:00Z",
   "bandwidth_resolution_seconds": 3600,
   "memory_resolution_seconds": 60,
   "services": [
